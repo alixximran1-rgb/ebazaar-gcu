@@ -10,14 +10,16 @@ import {
   Smartphone,
 } from 'lucide-react';
 
-export const HERO_ARCHES_IMAGE = '/src/assets/images/hero_heritage_arches_1796969109646.jpg';
+const base = import.meta.env.BASE_URL;
+
+export const HERO_ARCHES_IMAGE = `${base}src/assets/images/hero_heritage_arches_1796969109646.jpg`;
 
 export const PRODUCT_PHOTO_MAP: Record<string, string> = {
-  airpods: '/src/assets/images/product_airpods_pro_1796969109493.jpg',
-  watch: '/src/assets/images/product_luxury_watch_1796969109772.jpg',
-  macbook: '/src/assets/images/product_macbook_air_1796969109721.jpg',
-  civic: '/src/assets/images/product_honda_civic_1796969111714.jpg',
-  gaming: '/src/assets/images/product_gaming_setup_1796969110282.jpg',
+  airpods: `${base}src/assets/images/product_airpods_pro_1796969109493.jpg`,
+  watch: `${base}src/assets/images/product_luxury_watch_1796969109772.jpg`,
+  macbook: `${base}src/assets/images/product_macbook_air_1796969109721.jpg`,
+  civic: `${base}src/assets/images/product_honda_civic_1796969111714.jpg`,
+  gaming: `${base}src/assets/images/product_gaming_setup_1796969110282.jpg`,
 };
 
 export function BrandBagLogo({
