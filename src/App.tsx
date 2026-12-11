@@ -1,0 +1,558 @@
+import React, { useEffect, useState } from 'react';
+import type {
+  CartItem,
+  CategoryId,
+  ChatThread,
+  Listing,
+  NotificationItem,
+  OrderRecord,
+  PendingAd,
+  TabId,
+} from './types';
+import {
+  INITIAL_CHATS,
+  INITIAL_LISTINGS,
+  INITIAL_NOTIFICATIONS,
+  INITIAL_ORDERS,
+  INITIAL_PENDING_ADS,
+} from './data/marketplaceData';
+import { Header } from './components/Header';
+import { BottomNav } from './components/BottomNav';
+import { Footer } from './components/Footer';
+import { HomeView } from './components/HomeView';
+import { BrowseView } from './components/BrowseView';
+import { SellView } from './components/SellView';
+import { ChatView } from './components/ChatView';
+import { ProfileView } from './components/ProfileView';
+import { AdminDashboardView } from './components/AdminDashboardView';
+import { ListingDetailModal } from './components/ListingDetailModal';
+import { CartDrawer } from './components/CartDrawer';
+import { TrustModal } from './components/TrustModal';
+
+function readStored<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState<TabId>(() => {
+    if (typeof window !== 'undefined' && window.location.pathname === '/admin') {
+      return 'admin';
+    }
+    return 'home';
+  });
+
+  const [listings, setListings] = useState<Listing[]>(() =>
+    readStored('ebazar_listings_v2', INITIAL_LISTINGS)
+  );
+  const [pendingAds, setPendingAds] = useState<PendingAd[]>(() =>
+    readStored('ebazar_pending_ads_v1', INITIAL_PENDING_ADS)
+  );
+  const [cartItems, setCartItems] = useState<CartItem[]>(() =>
+    readStored('ebazar_cart_v1', [])
+  );
+  const [savedIds, setSavedIds] = useState<string[]>(() =>
+    readStored('ebazar_saved_v1', ['eb-101', 'eb-103'])
+  );
+  const [chats, setChats] = useState<ChatThread[]>(() =>
+    readStored('ebazar_chats_v1', INITIAL_CHATS)
+  );
+  const [orders, setOrders] = useState<OrderRecord[]>(() =>
+    readStored('ebazar_orders_v2', INITIAL_ORDERS)
+  );
+  const [notifications, setNotifications] = useState<NotificationItem[]>(
+    INITIAL_NOTIFICATIONS
+  );
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<CategoryId | 'all'>('all');
+  const [activeThreadId, setActiveThreadId] = useState<string | null>(
+    INITIAL_CHATS[0]?.id ?? null
+  );
+  const [profileSection, setProfileSection] = useState<'wishlist' | 'ads' | 'orders'>(
+    'wishlist'
+  );
+
+  const [detailListing, setDetailListing] = useState<Listing | null>(null);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [trustModalOpen, setTrustModalOpen] = useState(false);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      if (window.location.pathname === '/admin') {
+        setActiveTab('admin');
+      } else if (activeTab === 'admin') {
+        setActiveTab('home');
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [activeTab]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('ebazar_listings_v2', JSON.stringify(listings));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [listings]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('ebazar_pending_ads_v1', JSON.stringify(pendingAds));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [pendingAds]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('ebazar_cart_v1', JSON.stringify(cartItems));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [cartItems]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('ebazar_saved_v1', JSON.stringify(savedIds));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [savedIds]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('ebazar_chats_v1', JSON.stringify(chats));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [chats]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('ebazar_orders_v2', JSON.stringify(orders));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [orders]);
+
+  const unreadChatCount = chats.reduce((sum, thread) => sum + thread.unreadCount, 0);
+  const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+
+  const handleNavigate = (tab: TabId) => {
+    setActiveTab(tab);
+    const targetPath = tab === 'admin' ? '/admin' : '/';
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSelectCategoryFromHome = (cat: CategoryId | 'all') => {
+    setSelectedCategory(cat);
+    handleNavigate('browse');
+  };
+
+  const handleSearchSubmit = (q: string) => {
+    setSearchQuery(q);
+    handleNavigate('browse');
+  };
+
+  const handleToggleSave = (listingId: string) => {
+    setSavedIds((prev) =>
+      prev.includes(listingId)
+        ? prev.filter((id) => id !== listingId)
+        : [...prev, listingId]
+    );
+  };
+
+  const handleAddToCart = (listing: Listing) => {
+    if (listing.status === 'sold') return;
+    setCartItems((prev) => {
+      const existing = prev.find((item) => item.listing.id === listing.id);
+      if (existing) {
+        return prev.map((item) =>
+          item.listing.id === listing.id
+            ? { ...item, quantity: item.quantity + 1 }
+            : item
+        );
+      }
+      return [...prev, { listing, quantity: 1 }];
+    });
+  };
+
+  const handleUpdateCartQty = (listingId: string, delta: number) => {
+    setCartItems((prev) =>
+      prev
+        .map((item) =>
+          item.listing.id === listingId
+            ? { ...item, quantity: item.quantity + delta }
+            : item
+        )
+        .filter((item) => item.quantity > 0)
+    );
+  };
+
+  const handleRemoveCartItem = (listingId: string) => {
+    setCartItems((prev) => prev.filter((item) => item.listing.id !== listingId));
+  };
+
+  const handlePlaceOrder = (order: OrderRecord) => {
+    setOrders((prev) => [order, ...prev]);
+    setCartItems([]);
+  };
+
+  const handleSubmitPendingAd = (ad: PendingAd) => {
+    setPendingAds((prev) => [ad, ...prev]);
+  };
+
+  const handleApprovePendingAd = (adId: string) => {
+    const target = pendingAds.find((ad) => ad.id === adId);
+    if (!target) return;
+
+    const approvedListing: Listing = {
+      id: `eb-live-${Date.now()}`,
+      title: target.title,
+      pricePkr: target.pricePkr,
+      negotiable: true,
+      category: target.category,
+      condition: target.condition,
+      city: 'Lahore',
+      neighborhood: target.department,
+      postedAt: 'Just now',
+      description: target.description,
+      artworkKey: target.artworkKey,
+      customImageUrl: target.customImageUrl,
+      featured: false,
+      status: 'active',
+      isUserOwned: true,
+      specs: [target.condition, target.department, 'Admin Approved'],
+      seller: {
+        id: `sel-${Date.now()}`,
+        name: target.sellerName,
+        city: 'Lahore',
+        department: target.department,
+        whatsapp: target.whatsapp,
+        memberSince: '2026',
+        verified: true,
+        rating: 4.9,
+        responseTime: 'Typically replies in 15 mins',
+      },
+    };
+
+    setListings((prev) => [approvedListing, ...prev]);
+    setPendingAds((prev) => prev.filter((ad) => ad.id !== adId));
+  };
+
+  const handleRejectPendingAd = (adId: string) => {
+    setPendingAds((prev) => prev.filter((ad) => ad.id !== adId));
+  };
+
+  const handleToggleFeatured = (listingId: string) => {
+    setListings((prev) =>
+      prev.map((item) =>
+        item.id === listingId ? { ...item, featured: !item.featured } : item
+      )
+    );
+  };
+
+  const handleToggleListingStatus = (listingId: string) => {
+    setListings((prev) =>
+      prev.map((item) =>
+        item.id === listingId
+          ? { ...item, status: item.status === 'active' ? 'sold' : 'active' }
+          : item
+      )
+    );
+  };
+
+  const handleDeleteListing = (listingId: string) => {
+    setListings((prev) => prev.filter((item) => item.id !== listingId));
+    setSavedIds((prev) => prev.filter((id) => id !== listingId));
+    setCartItems((prev) => prev.filter((item) => item.listing.id !== listingId));
+  };
+
+  const handleSelectThread = (threadId: string) => {
+    setActiveThreadId(threadId);
+    setChats((prev) =>
+      prev.map((t) => (t.id === threadId ? { ...t, unreadCount: 0 } : t))
+    );
+  };
+
+  const handleChatWithSeller = (listing: Listing) => {
+    setDetailListing(null);
+    const existing = chats.find((t) => t.listingId === listing.id);
+    if (existing) {
+      handleSelectThread(existing.id);
+      handleNavigate('chat');
+      return;
+    }
+
+    const newThread: ChatThread = {
+      id: `chat-${Date.now()}`,
+      listingId: listing.id,
+      listingTitle: listing.title,
+      listingPricePkr: listing.pricePkr,
+      listingArtworkKey: listing.artworkKey,
+      listingCustomImageUrl: listing.customImageUrl,
+      sellerName: listing.seller.name,
+      sellerCity: `${listing.neighborhood}, ${listing.city}`,
+      sellerVerified: listing.seller.verified,
+      unreadCount: 0,
+      messages: [
+        {
+          id: `msg-${Date.now()}`,
+          sender: 'seller',
+          text: `Assalam-o-Alaikum! Thanks for checking out ${listing.title}. Feel free to ask any questions or request a campus meetup.`,
+          timestamp: 'Just now',
+        },
+      ],
+    };
+
+    setChats((prev) => [newThread, ...prev]);
+    setActiveThreadId(newThread.id);
+    handleNavigate('chat');
+  };
+
+  const handleSendMessage = (threadId: string, text: string) => {
+    const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    setChats((prev) =>
+      prev.map((thread) =>
+        thread.id === threadId
+          ? {
+              ...thread,
+              unreadCount: 0,
+              messages: [
+                ...thread.messages,
+                {
+                  id: `m-${Date.now()}`,
+                  sender: 'me',
+                  text,
+                  timestamp: now,
+                },
+              ],
+            }
+          : thread
+      )
+    );
+
+    window.setTimeout(() => {
+      const replyTime = new Date().toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      const lower = text.toLowerCase();
+      let reply =
+        'Yes, it is available! We can meet near Clock Tower or Main Gate between classes.';
+      if (lower.includes('negotiate') || lower.includes('offer') || lower.includes('final')) {
+        reply =
+          'I can offer a small student discount if we finalize the campus meetup today.';
+      } else if (lower.includes('delivery') || lower.includes('cod')) {
+        reply =
+          'You can also add it to your cart and select a campus meetup point for inspection before paying.';
+      }
+
+      setChats((prev) =>
+        prev.map((thread) =>
+          thread.id === threadId
+            ? {
+                ...thread,
+                messages: [
+                  ...thread.messages,
+                  {
+                    id: `m-rep-${Date.now()}`,
+                    sender: 'seller',
+                    text: reply,
+                    timestamp: replyTime,
+                  },
+                ],
+              }
+            : thread
+        )
+      );
+    }, 750);
+  };
+
+  const handleUpdateOrderStatus = (orderId: string, status: OrderRecord['status']) => {
+    setOrders((prev) =>
+      prev.map((order) => (order.id === orderId ? { ...order, status } : order))
+    );
+  };
+
+  const handleMarkAllNotificationsRead = () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  };
+
+  const handleNotificationClick = (item: NotificationItem) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === item.id ? { ...n, read: true } : n))
+    );
+    if (item.listingId) {
+      const found = listings.find((l) => l.id === item.listingId);
+      if (found) {
+        setDetailListing(found);
+        return;
+      }
+    }
+    if (item.targetTab) {
+      handleNavigate(item.targetTab);
+    }
+  };
+
+  const detailCartQty = detailListing
+    ? cartItems.find((c) => c.listing.id === detailListing.id)?.quantity ?? 0
+    : 0;
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#FAF3EB] text-[#2D090E]">
+      <Header
+        activeTab={activeTab}
+        onNavigate={handleNavigate}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        onSearchSubmit={handleSearchSubmit}
+        cartCount={cartCount}
+        onOpenCart={() => setCartOpen(true)}
+        unreadChatCount={unreadChatCount}
+        notifications={notifications}
+        onMarkAllRead={handleMarkAllNotificationsRead}
+        onNotificationClick={handleNotificationClick}
+        onOpenTrustModal={() => setTrustModalOpen(true)}
+      />
+
+      <main className="flex-1">
+        {activeTab === 'home' && (
+          <HomeView
+            listings={listings}
+            savedIds={savedIds}
+            cartItems={cartItems}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            onSearchSubmit={handleSearchSubmit}
+            onSelectCategory={handleSelectCategoryFromHome}
+            onExploreAll={() => {
+              setSelectedCategory('all');
+              handleNavigate('browse');
+            }}
+            onPostAd={() => handleNavigate('sell')}
+            onToggleSave={handleToggleSave}
+            onSelectListing={setDetailListing}
+            onAddToCart={handleAddToCart}
+            onOpenTrustModal={() => setTrustModalOpen(true)}
+          />
+        )}
+
+        {activeTab === 'browse' && (
+          <BrowseView
+            listings={listings}
+            savedIds={savedIds}
+            cartItems={cartItems}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            selectedCategory={selectedCategory}
+            onCategoryChange={setSelectedCategory}
+            onToggleSave={handleToggleSave}
+            onSelectListing={setDetailListing}
+            onAddToCart={handleAddToCart}
+          />
+        )}
+
+        {activeTab === 'sell' && (
+          <SellView
+            onSubmitPendingAd={handleSubmitPendingAd}
+            onBrowseMarketplace={() => handleNavigate('browse')}
+          />
+        )}
+
+        {activeTab === 'chat' && (
+          <ChatView
+            threads={chats}
+            activeThreadId={activeThreadId}
+            onSelectThread={handleSelectThread}
+            onSendMessage={handleSendMessage}
+            listings={listings}
+            onOpenListing={setDetailListing}
+          />
+        )}
+
+        {activeTab === 'profile' && (
+          <ProfileView
+            listings={listings}
+            pendingAds={pendingAds}
+            savedIds={savedIds}
+            cartItems={cartItems}
+            orders={orders}
+            initialSection={profileSection}
+            onToggleSave={handleToggleSave}
+            onSelectListing={setDetailListing}
+            onAddToCart={handleAddToCart}
+            onToggleListingStatus={handleToggleListingStatus}
+            onDeleteListing={handleDeleteListing}
+            onGoToBrowse={() => handleNavigate('browse')}
+            onGoToSell={() => handleNavigate('sell')}
+          />
+        )}
+
+        {activeTab === 'admin' && (
+          <AdminDashboardView
+            orders={orders}
+            pendingAds={pendingAds}
+            liveListings={listings}
+            onUpdateOrderStatus={handleUpdateOrderStatus}
+            onApprovePendingAd={handleApprovePendingAd}
+            onRejectPendingAd={handleRejectPendingAd}
+            onCreateDirectAd={(newListing) => setListings((prev) => [newListing, ...prev])}
+            onToggleFeatured={handleToggleFeatured}
+            onToggleStatus={handleToggleListingStatus}
+            onDeleteLiveAd={handleDeleteListing}
+          />
+        )}
+      </main>
+
+      <Footer
+        onNavigate={handleNavigate}
+        onOpenTrustModal={() => setTrustModalOpen(true)}
+      />
+
+      <BottomNav
+        activeTab={activeTab}
+        onNavigate={handleNavigate}
+        unreadChatCount={unreadChatCount}
+      />
+
+      <ListingDetailModal
+        listing={detailListing}
+        isSaved={detailListing ? savedIds.includes(detailListing.id) : false}
+        cartQuantity={detailCartQty}
+        onClose={() => setDetailListing(null)}
+        onToggleSave={handleToggleSave}
+        onChatWithSeller={handleChatWithSeller}
+        onAddToCart={handleAddToCart}
+        onOpenCart={() => setCartOpen(true)}
+      />
+
+      <CartDrawer
+        open={cartOpen}
+        cartItems={cartItems}
+        onClose={() => setCartOpen(false)}
+        onUpdateQty={handleUpdateCartQty}
+        onRemoveItem={handleRemoveCartItem}
+        onPlaceOrder={handlePlaceOrder}
+        onViewOrders={() => {
+          setProfileSection('orders');
+          handleNavigate('profile');
+        }}
+      />
+
+      <TrustModal
+        open={trustModalOpen}
+        onClose={() => setTrustModalOpen(false)}
+      />
+    </div>
+  );
+}

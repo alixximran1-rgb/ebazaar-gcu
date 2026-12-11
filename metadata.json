@@ -1,0 +1,6 @@
+{
+  "name": "E-bazar",
+  "description": "E-bazar — Buy. Sell. Connect. Pakistan's trusted marketplace for electronics, fashion, vehicles, home goods, and local services.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
