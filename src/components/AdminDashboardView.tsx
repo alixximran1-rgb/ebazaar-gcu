@@ -7,17 +7,27 @@ import {
   Lock,
   MapPin,
   MessageCircle,
+  MessageSquare,
   Package,
   Pencil,
   Plus,
   Search,
+  Send,
   ShieldCheck,
   Star,
   Trash2,
   TrendingUp,
+  Upload,
   X,
 } from 'lucide-react';
-import type { CategoryId, Listing, OrderRecord, PendingAd, ProductCondition } from '../types';
+import type {
+  CategoryId,
+  ChatThread,
+  Listing,
+  OrderRecord,
+  PendingAd,
+  ProductCondition,
+} from '../types';
 import { buildWhatsAppLink, CATEGORIES, formatPkr } from '../data/marketplaceData';
 import {
   fetchAdminData,
@@ -25,6 +35,7 @@ import {
   isSupabaseConfigured,
   signInAdmin,
   signOutAdmin,
+  uploadProductImage,
 } from '../lib/supabase';
 import { ProductArtwork } from './Artwork';
 
@@ -49,7 +60,10 @@ interface AdminDashboardViewProps {
     listings: Listing[];
     pendingAds: PendingAd[];
     orders: OrderRecord[];
+    chats: ChatThread[];
   }) => void;
+  adminChats?: ChatThread[];
+  onAdminReplyChat?: (threadId: string, text: string) => void;
 }
 
 const CATEGORY_ARTWORK_FALLBACK: Record<CategoryId, string> = {
@@ -78,6 +92,8 @@ export function AdminDashboardView({
   onUpdateLiveListing,
   onDeleteLiveAd,
   onSyncAdminData,
+  adminChats = [],
+  onAdminReplyChat,
 }: AdminDashboardViewProps) {
   const [unlocked, setUnlocked] = useState<boolean>(() => {
     if (isSupabaseConfigured) return false;
@@ -105,7 +121,7 @@ export function AdminDashboardView({
     });
   }, []);
 
-  const [activeSubTab, setActiveSubTab] = useState<'orders' | 'pending' | 'manage'>('orders');
+  const [activeSubTab, setActiveSubTab] = useState<'orders' | 'pending' | 'manage' | 'chats'>('orders');
   const [showNewAdForm, setShowNewAdForm] = useState(false);
   const [markupPrices, setMarkupPrices] = useState<Record<string, string>>({});
   const [orderSearch, setOrderSearch] = useState('');
@@ -114,6 +130,7 @@ export function AdminDashboardView({
   const [editTitle, setEditTitle] = useState('');
   const [editPrice, setEditPrice] = useState('');
   const [editCost, setEditCost] = useState('');
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
 
   // Direct Admin Post Ad state
   const [title, setTitle] = useState('');
@@ -123,7 +140,28 @@ export function AdminDashboardView({
   const [city, setCity] = useState('Lahore');
   const [neighborhood, setNeighborhood] = useState('GCU Campus');
   const [description, setDescription] = useState('');
+  const [customImageUrl, setCustomImageUrl] = useState<string | undefined>(undefined);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [featured, setFeatured] = useState(true);
+
+  const handleAdminPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (isSupabaseConfigured) {
+      setUploadingPhoto(true);
+      const url = await uploadProductImage(file);
+      setUploadingPhoto(false);
+      if (url) {
+        setCustomImageUrl(url);
+        return;
+      }
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') setCustomImageUrl(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -272,6 +310,7 @@ export function AdminDashboardView({
         description.trim() ||
         `${title.trim()} curated and fulfilled by Gothic Hub.`,
       artworkKey: CATEGORY_ARTWORK_FALLBACK[category],
+      customImageUrl,
       featured,
       status: 'active',
       specs: [condition, 'Fulfilled by Gothic Hub', 'Admin Verified'],
@@ -291,6 +330,7 @@ export function AdminDashboardView({
     setTitle('');
     setPrice('');
     setDescription('');
+    setCustomImageUrl(undefined);
     setShowNewAdForm(false);
   };
 
@@ -411,6 +451,19 @@ export function AdminDashboardView({
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>Manage Live Ads ({liveListings.length})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveSubTab('chats')}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs md:text-sm font-semibold transition-colors cursor-pointer ${
+              activeSubTab === 'chats'
+                ? 'bg-[#4A0E17] text-[#FAF3EB]'
+                : 'text-[#2D090E] hover:bg-[#FAF3EB]/60'
+            }`}
+          >
+            <MessageSquare className="w-4 h-4" />
+            <span>Support Chats ({adminChats.length})</span>
           </button>
         </div>
 
@@ -811,6 +864,24 @@ export function AdminDashboardView({
                 className="w-full p-3 rounded-xl bg-white border border-[#4A0E17]/15 text-sm"
               />
 
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-[#4A0E17]/15 text-xs font-semibold text-[#4A0E17] cursor-pointer hover:bg-[#FAF3EB]">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{uploadingPhoto ? 'Uploading...' : customImageUrl ? 'Change Photo' : 'Upload Product Photo'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleAdminPhotoUpload}
+                    className="hidden"
+                  />
+                </label>
+                {customImageUrl && (
+                  <span className="text-[11px] font-medium text-emerald-800">
+                    Photo ready
+                  </span>
+                )}
+              </div>
+
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#2D090E] cursor-pointer">
                   <input
@@ -975,6 +1046,91 @@ export function AdminDashboardView({
               );
             })}
           </div>
+        </div>
+      )}
+
+      {/* TAB 4: Support Chats */}
+      {activeSubTab === 'chats' && (
+        <div className="space-y-4">
+          {adminChats.length === 0 ? (
+            <div className="rounded-2xl bg-[#EFE0CE]/55 border border-[#4A0E17]/12 p-10 text-center">
+              <p className="font-display text-lg font-bold text-[#4A0E17]">
+                No support messages yet
+              </p>
+              <p className="text-xs text-[#6F4E52] mt-1">
+                Buyer inquiries from Gothic Hub Support will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {adminChats.map((thread) => {
+                const draft = replyDrafts[thread.id] ?? '';
+                return (
+                  <div
+                    key={thread.id}
+                    className="rounded-2xl bg-white/95 border border-[#4A0E17]/12 p-4 flex flex-col justify-between gap-3 shadow-xs"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#EFE0CE]">
+                        <div>
+                          <h3 className="text-sm font-bold text-[#2D090E]">{thread.listingTitle}</h3>
+                          <p className="text-[11px] text-[#6F4E52]">
+                            {thread.sellerName} · {thread.sellerCity}
+                          </p>
+                        </div>
+                        <span className="text-xs font-bold text-[#4A0E17] tabular-nums">
+                          {formatPkr(thread.listingPricePkr)}
+                        </span>
+                      </div>
+
+                      <div className="mt-3 space-y-2 max-h-48 overflow-y-auto pr-1">
+                        {thread.messages.map((m) => (
+                          <div
+                            key={m.id}
+                            className={`text-xs px-3 py-2 rounded-xl ${
+                              m.sender === 'seller'
+                                ? 'bg-[#4A0E17] text-[#FAF3EB] ml-6'
+                                : 'bg-[#EFE0CE]/80 text-[#2D090E] mr-6'
+                            }`}
+                          >
+                            <p>{m.text}</p>
+                            <span className="text-[10px] opacity-70 block mt-0.5">{m.timestamp}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (!draft.trim() || !onAdminReplyChat) return;
+                        onAdminReplyChat(thread.id, draft.trim());
+                        setReplyDrafts((prev) => ({ ...prev, [thread.id]: '' }));
+                      }}
+                      className="flex items-center gap-2 pt-2 border-t border-[#EFE0CE]"
+                    >
+                      <input
+                        type="text"
+                        value={draft}
+                        onChange={(e) =>
+                          setReplyDrafts((prev) => ({ ...prev, [thread.id]: e.target.value }))
+                        }
+                        placeholder="Reply as Gothic Hub Support..."
+                        className="flex-1 h-9 px-3 rounded-xl bg-[#FAF3EB] border border-[#4A0E17]/15 text-xs"
+                      />
+                      <button
+                        type="submit"
+                        className="h-9 px-3 rounded-xl bg-[#4A0E17] text-[#FAF3EB] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        <span>Send</span>
+                      </button>
+                    </form>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </div>

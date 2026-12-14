@@ -2,6 +2,8 @@ import { createClient, type Session } from '@supabase/supabase-js';
 import type {
   CampusMeetupPoint,
   CategoryId,
+  ChatMessage,
+  ChatThread,
   DeliveryZone,
   Listing,
   OrderRecord,
@@ -161,26 +163,31 @@ export async function fetchPublicListings(): Promise<Listing[] | null> {
   return (data as DbListingRow[]).map(mapListing);
 }
 
-export async function insertOrderDb(order: OrderRecord): Promise<boolean> {
-  if (!supabase) return false;
-  const { error } = await supabase.from('orders').insert({
-    order_number: order.orderNumber,
-    items: order.items,
-    subtotal_pkr: order.subtotalPkr,
-    delivery_zone: order.deliveryZone,
-    delivery_fee_pkr: order.deliveryFeePkr,
-    total_pkr: order.totalPkr,
-    payment_method: order.paymentMethod,
-    buyer_name: order.buyerName,
-    department_roll_no: order.departmentRollNo ?? null,
-    whatsapp: order.whatsapp,
-    meetup_point: order.meetupPoint ?? null,
-    city: order.city ?? null,
-    delivery_address: order.deliveryAddress ?? null,
-    note: order.note ?? null,
-    status: order.status,
-  });
-  return !error;
+export async function insertOrderDb(order: OrderRecord): Promise<OrderRecord | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from('orders')
+    .insert({
+      order_number: order.orderNumber,
+      items: order.items,
+      subtotal_pkr: order.subtotalPkr,
+      delivery_zone: order.deliveryZone,
+      delivery_fee_pkr: order.deliveryFeePkr,
+      total_pkr: order.totalPkr,
+      payment_method: order.paymentMethod,
+      buyer_name: order.buyerName,
+      department_roll_no: order.departmentRollNo ?? null,
+      whatsapp: order.whatsapp,
+      meetup_point: order.meetupPoint ?? null,
+      city: order.city ?? null,
+      delivery_address: order.deliveryAddress ?? null,
+      note: order.note ?? null,
+      status: order.status,
+    })
+    .select('*')
+    .single();
+  if (error || !data) return null;
+  return mapOrder(data as DbOrderRow);
 }
 
 export async function lookupOrderStatusDb(orderNumber: string): Promise<{
@@ -214,19 +221,168 @@ export async function lookupOrderStatusDb(orderNumber: string): Promise<{
   };
 }
 
-export async function insertPendingAdDb(ad: PendingAd): Promise<boolean> {
+export async function insertPendingAdDb(ad: PendingAd): Promise<PendingAd | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from('pending_ads')
+    .insert({
+      title: ad.title,
+      supplier_price_pkr: ad.pricePkr,
+      category: ad.category,
+      condition: ad.condition,
+      description: ad.description,
+      image_url: ad.customImageUrl ?? null,
+      artwork_key: ad.artworkKey,
+      supplier_name: ad.sellerName,
+      department: ad.department,
+      whatsapp: ad.whatsapp,
+    })
+    .select('*')
+    .single();
+  if (error || !data) return null;
+  return mapPendingAd(data as DbPendingAdRow);
+}
+
+interface DbChatThreadRow {
+  id: string;
+  listing_id: string;
+  listing_title: string;
+  listing_price_pkr: number;
+  listing_artwork_key: string;
+  listing_image_url?: string | null;
+  buyer_session_id: string;
+  created_at: string;
+}
+
+interface DbChatMessageRow {
+  id: string;
+  thread_id: string;
+  sender: 'me' | 'seller';
+  text: string;
+  created_at: string;
+}
+
+export function getBuyerSessionId(): string {
+  const key = 'gothichub_buyer_session_id';
+  try {
+    const existing = localStorage.getItem(key);
+    if (existing) return existing;
+    const created = `buyer-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+    localStorage.setItem(key, created);
+    return created;
+  } catch {
+    return `buyer-${Date.now()}`;
+  }
+}
+
+function mapChatMessages(rows: DbChatMessageRow[]): ChatMessage[] {
+  return rows.map((m) => ({
+    id: m.id,
+    sender: m.sender,
+    text: m.text,
+    timestamp: new Date(m.created_at).toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
+  }));
+}
+
+export async function fetchBuyerChatsDb(): Promise<ChatThread[] | null> {
+  if (!supabase) return null;
+  const sessionId = getBuyerSessionId();
+  const { data: threads, error } = await supabase
+    .from('chat_threads')
+    .select('*')
+    .eq('buyer_session_id', sessionId)
+    .order('created_at', { ascending: false });
+  if (error || !threads) return null;
+  if (threads.length === 0) return [];
+
+  const threadIds = (threads as DbChatThreadRow[]).map((t) => t.id);
+  const { data: msgs } = await supabase
+    .from('chat_messages')
+    .select('*')
+    .in('thread_id', threadIds)
+    .order('created_at', { ascending: true });
+
+  const grouped = new Map<string, DbChatMessageRow[]>();
+  ((msgs ?? []) as DbChatMessageRow[]).forEach((m) => {
+    const list = grouped.get(m.thread_id) ?? [];
+    list.push(m);
+    grouped.set(m.thread_id, list);
+  });
+
+  return (threads as DbChatThreadRow[]).map((t) => ({
+    id: t.id,
+    listingId: t.listing_id,
+    listingTitle: t.listing_title,
+    listingPricePkr: t.listing_price_pkr,
+    listingArtworkKey: t.listing_artwork_key,
+    listingCustomImageUrl: t.listing_image_url ?? undefined,
+    sellerName: 'Gothic Hub Support',
+    sellerCity: 'Student-Run Store Support',
+    sellerVerified: true,
+    unreadCount: 0,
+    messages: mapChatMessages(grouped.get(t.id) ?? []),
+  }));
+}
+
+export async function createChatThreadDb(
+  listing: Listing,
+  initialText: string
+): Promise<ChatThread | null> {
+  if (!supabase) return null;
+  const sessionId = getBuyerSessionId();
+  const { data: thread, error } = await supabase
+    .from('chat_threads')
+    .insert({
+      listing_id: listing.id,
+      listing_title: listing.title,
+      listing_price_pkr: listing.pricePkr,
+      listing_artwork_key: listing.artworkKey,
+      listing_image_url: listing.customImageUrl ?? null,
+      buyer_session_id: sessionId,
+    })
+    .select('*')
+    .single();
+  if (error || !thread) return null;
+
+  const t = thread as DbChatThreadRow;
+  const { data: msg } = await supabase
+    .from('chat_messages')
+    .insert({
+      thread_id: t.id,
+      sender: 'seller',
+      text: initialText,
+    })
+    .select('*')
+    .single();
+
+  return {
+    id: t.id,
+    listingId: t.listing_id,
+    listingTitle: t.listing_title,
+    listingPricePkr: t.listing_price_pkr,
+    listingArtworkKey: t.listing_artwork_key,
+    listingCustomImageUrl: t.listing_image_url ?? undefined,
+    sellerName: 'Gothic Hub Support',
+    sellerCity: 'Student-Run Store Support',
+    sellerVerified: true,
+    unreadCount: 0,
+    messages: msg ? mapChatMessages([msg as DbChatMessageRow]) : [],
+  };
+}
+
+export async function insertChatMessageDb(
+  threadId: string,
+  sender: 'me' | 'seller',
+  text: string
+): Promise<boolean> {
   if (!supabase) return false;
-  const { error } = await supabase.from('pending_ads').insert({
-    title: ad.title,
-    supplier_price_pkr: ad.pricePkr,
-    category: ad.category,
-    condition: ad.condition,
-    description: ad.description,
-    image_url: ad.customImageUrl ?? null,
-    artwork_key: ad.artworkKey,
-    supplier_name: ad.sellerName,
-    department: ad.department,
-    whatsapp: ad.whatsapp,
+  const { error } = await supabase.from('chat_messages').insert({
+    thread_id: threadId,
+    sender,
+    text,
   });
   return !error;
 }
@@ -264,18 +420,44 @@ export async function fetchAdminData(): Promise<{
   listings: Listing[];
   pendingAds: PendingAd[];
   orders: OrderRecord[];
+  chats: ChatThread[];
 } | null> {
   if (!supabase) return null;
-  const [listingsRes, pendingRes, ordersRes] = await Promise.all([
+  const [listingsRes, pendingRes, ordersRes, threadsRes, msgsRes] = await Promise.all([
     supabase.from('listings').select('*').order('created_at', { ascending: false }),
     supabase.from('pending_ads').select('*').order('created_at', { ascending: false }),
     supabase.from('orders').select('*').order('created_at', { ascending: false }),
+    supabase.from('chat_threads').select('*').order('created_at', { ascending: false }),
+    supabase.from('chat_messages').select('*').order('created_at', { ascending: true }),
   ]);
   if (listingsRes.error || pendingRes.error || ordersRes.error) return null;
+
+  const groupedMsgs = new Map<string, DbChatMessageRow[]>();
+  ((msgsRes.data ?? []) as DbChatMessageRow[]).forEach((m) => {
+    const list = groupedMsgs.get(m.thread_id) ?? [];
+    list.push(m);
+    groupedMsgs.set(m.thread_id, list);
+  });
+
+  const adminChats: ChatThread[] = ((threadsRes.data ?? []) as DbChatThreadRow[]).map((t) => ({
+    id: t.id,
+    listingId: t.listing_id,
+    listingTitle: t.listing_title,
+    listingPricePkr: t.listing_price_pkr,
+    listingArtworkKey: t.listing_artwork_key,
+    listingCustomImageUrl: t.listing_image_url ?? undefined,
+    sellerName: t.buyer_session_id,
+    sellerCity: formatRelativeTime(t.created_at),
+    sellerVerified: true,
+    unreadCount: 0,
+    messages: mapChatMessages(groupedMsgs.get(t.id) ?? []),
+  }));
+
   return {
     listings: ((listingsRes.data ?? []) as DbListingRow[]).map(mapListing),
     pendingAds: ((pendingRes.data ?? []) as DbPendingAdRow[]).map(mapPendingAd),
     orders: ((ordersRes.data ?? []) as DbOrderRow[]).map(mapOrder),
+    chats: adminChats,
   };
 }
 

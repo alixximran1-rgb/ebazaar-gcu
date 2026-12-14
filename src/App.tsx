@@ -17,10 +17,13 @@ import {
   INITIAL_PENDING_ADS,
 } from './data/marketplaceData';
 import {
+  createChatThreadDb,
   createListingDb,
   deleteListingDb,
   deletePendingAdDb,
+  fetchBuyerChatsDb,
   fetchPublicListings,
+  insertChatMessageDb,
   insertOrderDb,
   insertPendingAdDb,
   isSupabaseConfigured,
@@ -91,6 +94,7 @@ export default function App() {
     'wishlist'
   );
 
+  const [adminChats, setAdminChats] = useState<ChatThread[]>([]);
   const [detailListing, setDetailListing] = useState<Listing | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [trustModalOpen, setTrustModalOpen] = useState(false);
@@ -123,6 +127,12 @@ export default function App() {
     fetchPublicListings().then((remote) => {
       if (!cancelled && remote && remote.length > 0) {
         setListings(remote);
+      }
+    });
+    fetchBuyerChatsDb().then((remoteChats) => {
+      if (!cancelled && remoteChats && remoteChats.length > 0) {
+        setChats(remoteChats);
+        setActiveThreadId(remoteChats[0].id);
       }
     });
     return () => {
@@ -242,12 +252,20 @@ export default function App() {
   const handlePlaceOrder = (order: OrderRecord) => {
     setOrders((prev) => [order, ...prev]);
     setCartItems([]);
-    void insertOrderDb(order);
+    void insertOrderDb(order).then((saved) => {
+      if (saved) {
+        setOrders((prev) => prev.map((o) => (o.id === order.id ? saved : o)));
+      }
+    });
   };
 
   const handleSubmitPendingAd = (ad: PendingAd) => {
     setPendingAds((prev) => [ad, ...prev]);
-    void insertPendingAdDb(ad);
+    void insertPendingAdDb(ad).then((saved) => {
+      if (saved) {
+        setPendingAds((prev) => prev.map((a) => (a.id === ad.id ? saved : a)));
+      }
+    });
   };
 
   const handleApprovePendingAd = (adId: string, finalPricePkr?: number) => {
@@ -367,6 +385,7 @@ export default function App() {
       return;
     }
 
+    const initialText = `Assalam-o-Alaikum! Thanks for asking about ${listing.title}. Free delivery in GCU & radius, Rs. 100 in Lahore, and Rs. 300 across Pakistan via COD or Bank Transfer.`;
     const newThread: ChatThread = {
       id: `chat-${Date.now()}`,
       listingId: listing.id,
@@ -382,7 +401,7 @@ export default function App() {
         {
           id: `msg-${Date.now()}`,
           sender: 'seller',
-          text: `Assalam-o-Alaikum! Thanks for asking about ${listing.title}. Free delivery in GCU & radius, Rs. 100 in Lahore, and Rs. 300 across Pakistan via COD or Bank Transfer.`,
+          text: initialText,
           timestamp: 'Just now',
         },
       ],
@@ -391,6 +410,13 @@ export default function App() {
     setChats((prev) => [newThread, ...prev]);
     setActiveThreadId(newThread.id);
     handleNavigate('chat');
+
+    void createChatThreadDb(listing, initialText).then((saved) => {
+      if (saved) {
+        setChats((prev) => prev.map((t) => (t.id === newThread.id ? saved : t)));
+        setActiveThreadId((curr) => (curr === newThread.id ? saved.id : curr));
+      }
+    });
   };
 
   const handleSendMessage = (threadId: string, text: string) => {
@@ -414,6 +440,11 @@ export default function App() {
           : thread
       )
     );
+    void insertChatMessageDb(threadId, 'me', text);
+
+    if (isSupabaseConfigured) {
+      return;
+    }
 
     window.setTimeout(() => {
       const replyTime = new Date().toLocaleTimeString([], {
@@ -597,6 +628,33 @@ export default function App() {
               setListings(data.listings);
               setPendingAds(data.pendingAds);
               setOrders(data.orders);
+              setAdminChats(data.chats);
+            }}
+            adminChats={adminChats}
+            onAdminReplyChat={(threadId, replyText) => {
+              const now = new Date().toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit',
+              });
+              setAdminChats((prev) =>
+                prev.map((t) =>
+                  t.id === threadId
+                    ? {
+                        ...t,
+                        messages: [
+                          ...t.messages,
+                          {
+                            id: `adm-msg-${Date.now()}`,
+                            sender: 'seller',
+                            text: replyText,
+                            timestamp: now,
+                          },
+                        ],
+                      }
+                    : t
+                )
+              );
+              void insertChatMessageDb(threadId, 'seller', replyText);
             }}
             onToggleFeatured={handleToggleFeatured}
             onToggleStatus={handleToggleListingStatus}

@@ -15,6 +15,7 @@ import {
   formatPkr,
 } from '../data/marketplaceData';
 import { ProductArtwork } from './Artwork';
+import { isSupabaseConfigured, uploadProductImage } from '../lib/supabase';
 
 interface SellViewProps {
   onSubmitPendingAd: (ad: PendingAd) => void;
@@ -46,11 +47,21 @@ export function SellView({ onSubmitPendingAd, onBrowseMarketplace }: SellViewPro
   const [department, setDepartment] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
   const [customImageUrl, setCustomImageUrl] = useState<string | undefined>(undefined);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [submittedAd, setSubmittedAd] = useState<PendingAd | null>(null);
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (isSupabaseConfigured) {
+      setUploadingPhoto(true);
+      const publicUrl = await uploadProductImage(file);
+      setUploadingPhoto(false);
+      if (publicUrl) {
+        setCustomImageUrl(publicUrl);
+        return;
+      }
+    }
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
