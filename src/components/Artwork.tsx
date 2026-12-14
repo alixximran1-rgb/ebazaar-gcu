@@ -10,18 +10,27 @@ import {
   Smartphone,
 } from 'lucide-react';
 
-export const HERO_ARCHES_IMAGE = '/src/assets/images/gcu_campus_hero.jpg';
-export const HERO_SLIDE_2_IMAGE = '/src/assets/images/product_gaming_setup_1796969110282.jpg';
-export const HERO_SLIDE_3_IMAGE = '/src/assets/images/product_luxury_watch_1796969109772.jpg';
-export const GOTHIC_HUB_LOGO = '/src/assets/images/gothic_hub_logo.jpg';
-export const GOTHIC_HUB_EMBLEM = '/src/assets/images/gothic_hub_emblem.png';
+import gcuCampusHero from '../assets/images/gcu_campus_hero.jpg';
+import productGamingSetup from '../assets/images/product_gaming_setup_1796969110282.jpg';
+import productLuxuryWatch from '../assets/images/product_luxury_watch_1796969109772.jpg';
+import productAirpodsPro from '../assets/images/product_airpods_pro_1796969109493.jpg';
+import productMacbookAir from '../assets/images/product_macbook_air_1796969109721.jpg';
+import productHondaCivic from '../assets/images/product_honda_civic_1796969111714.jpg';
+import gothicHubLogo from '../assets/images/gothic_hub_logo.jpg';
+import gothicHubEmblem from '../assets/images/gothic_hub_emblem.png';
+
+export const HERO_ARCHES_IMAGE = gcuCampusHero;
+export const HERO_SLIDE_2_IMAGE = productGamingSetup;
+export const HERO_SLIDE_3_IMAGE = productLuxuryWatch;
+export const GOTHIC_HUB_LOGO = gothicHubLogo;
+export const GOTHIC_HUB_EMBLEM = gothicHubEmblem;
 
 export const PRODUCT_PHOTO_MAP: Record<string, string> = {
-  airpods: '/src/assets/images/product_airpods_pro_1796969109493.jpg',
-  watch: '/src/assets/images/product_luxury_watch_1796969109772.jpg',
-  macbook: '/src/assets/images/product_macbook_air_1796969109721.jpg',
-  civic: '/src/assets/images/product_honda_civic_1796969111714.jpg',
-  gaming: '/src/assets/images/product_gaming_setup_1796969110282.jpg',
+  airpods: productAirpodsPro,
+  watch: productLuxuryWatch,
+  macbook: productMacbookAir,
+  civic: productHondaCivic,
+  gaming: productGamingSetup,
 };
 
 export function BrandBagLogo({
