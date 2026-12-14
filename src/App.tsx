@@ -1,4 +1,5 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import type {
   CartItem,
   CategoryId,
@@ -787,6 +788,8 @@ export default function App() {
         open={trustModalOpen}
         onClose={() => setTrustModalOpen(false)}
       />
+
+      <Analytics />
 
       {cartToast && !cartOpen && (
         <div
