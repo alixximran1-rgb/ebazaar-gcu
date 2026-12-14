@@ -107,18 +107,18 @@ export function HomeView({
       {/* Hero Banner: Compact Split Layout so image fits cleanly without cropping */}
       <section className="relative rounded-2xl md:rounded-3xl overflow-hidden bg-[#4A0E17] border border-[#4A0E17]/15 shadow-[0_14px_34px_rgba(74,14,23,0.16)] grid grid-cols-1 md:grid-cols-12">
         {/* Image Frame (Top on Mobile, Right on Desktop) */}
-        <div className="relative md:order-2 md:col-span-6 h-[210px] sm:h-[250px] md:h-[340px] bg-[#2D070D] overflow-hidden">
+        <div className="relative md:order-2 md:col-span-7 h-[210px] sm:h-[250px] md:h-[340px] bg-[#4A0E17] overflow-hidden">
           <img
             src={activeSlide.image}
             alt={activeSlide.imageAlt}
             referrerPolicy="no-referrer"
             className={`w-full h-full object-cover ${activeSlide.imagePosition} transition-all duration-500`}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#4A0E17]/75 via-transparent to-transparent md:bg-gradient-to-r md:from-[#4A0E17]/70 md:via-transparent md:to-transparent" />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(74,14,23,0)_30%,rgba(74,14,23,0.65)_72%,#4A0E17_100%)] md:bg-[linear-gradient(90deg,#4A0E17_0%,rgba(74,14,23,0.85)_18%,rgba(74,14,23,0.35)_45%,rgba(74,14,23,0)_75%)]" />
         </div>
 
         {/* Copy & Controls (Bottom on Mobile, Left on Desktop) */}
-        <div className="relative z-10 md:order-1 md:col-span-6 p-5 pb-14 md:p-10 flex flex-col justify-center">
+        <div className="relative z-10 md:order-1 md:col-span-5 p-5 pb-14 md:p-10 md:pr-4 flex flex-col justify-center">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4A359]/20 border border-[#D4A359]/40 text-[#F3D19E] text-[11px] md:text-xs font-medium mb-2.5 w-fit">
             <ShieldCheck className="w-3.5 h-3.5 text-[#F3D19E] shrink-0" />
             <span>{activeSlide.badge}</span>
