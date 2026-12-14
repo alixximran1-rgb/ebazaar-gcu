@@ -106,7 +106,7 @@ export function SellView({ onSubmitPendingAd, onBrowseMarketplace }: SellViewPro
 
   const whatsappAdText = submittedAd
     ? [
-        `Assalam-o-Alaikum E-bazar Admin Team!`,
+        `Assalam-o-Alaikum Gothic Hub Admin Team!`,
         `I just submitted an ad for approval:`,
         `Item: ${submittedAd.title}`,
         `Price: ${formatPkr(submittedAd.pricePkr)}`,
@@ -124,10 +124,10 @@ export function SellView({ onSubmitPendingAd, onBrowseMarketplace }: SellViewPro
     <div className="max-w-6xl mx-auto px-4 md:px-8 py-6 md:py-10">
       <div className="mb-6">
         <h1 className="font-display text-2xl md:text-3xl font-bold text-[#2D090E]">
-          Submit an Ad for E-bazar
+          Submit a Product to Gothic Hub
         </h1>
         <p className="text-xs md:text-sm text-[#6F4E52] mt-1">
-          All student submissions are reviewed by the E-bazar team before going live on campus.
+          All product submissions are reviewed by the Gothic Hub team before going live.
         </p>
       </div>
 

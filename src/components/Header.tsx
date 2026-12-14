@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import type { NotificationItem, TabId } from '../types';
-import { BrandBagLogo } from './Artwork';
+import { GOTHIC_HUB_EMBLEM } from './Artwork';
 
 interface HeaderProps {
   activeTab: TabId;
@@ -47,27 +47,38 @@ export function Header({
   const unreadNotifs = notifications.filter((n) => !n.read).length;
 
   const navItems: { id: TabId; label: string }[] = [
-    { id: 'home', label: 'Home' },
     { id: 'browse', label: 'Browse' },
+    { id: 'chat', label: 'Support' },
+    { id: 'profile', label: 'Profile' },
+    { id: 'about', label: 'About' },
   ];
 
   return (
     <>
       <header className="sticky top-0 z-30 bg-[#FAF3EB]/95 backdrop-blur-md border-b border-[#4A0E17]/12 shadow-[0_2px_12px_rgba(74,14,23,0.04)]">
-        <div className="max-w-7xl mx-auto px-4 md:px-8 h-[68px] md:h-[74px] flex items-center justify-between gap-3 md:gap-6">
-          {/* Left: Refined Shopping-Bag Monogram + Wordmark + Tagline */}
+        <div className="max-w-7xl mx-auto px-3.5 sm:px-4 md:px-8 h-[60px] md:h-[74px] flex items-center justify-between gap-2 md:gap-6">
+          {/* Left: Seamless Gothic Hub Emblem + Crisp Typography */}
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#4A0E17] rounded-lg"
+            className="flex items-center gap-2 text-left whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#4A0E17] rounded-lg"
           >
-            <BrandBagLogo className="w-10 h-10 md:w-11 md:h-11 shrink-0" />
+            <img
+              src={GOTHIC_HUB_EMBLEM}
+              alt="Gothic Hub Clock Tower Emblem"
+              className="h-9 md:h-12 w-auto object-contain shrink-0"
+            />
             <div className="flex flex-col leading-none">
-              <span className="font-display text-2xl font-bold tracking-tight text-[#4A0E17]">
-                E-bazar
-              </span>
-              <span className="text-[10px] md:text-[11px] font-medium text-[#6F4E52] tracking-wide mt-0.5">
-                Buy. Sell. Connect.
+              <div className="flex items-baseline gap-1">
+                <span className="font-display text-xl md:text-2xl font-bold tracking-tight text-[#4A0E17]">
+                  Gothic
+                </span>
+                <span className="font-display text-xl md:text-2xl font-bold tracking-tight text-[#B88435]">
+                  Hub
+                </span>
+              </div>
+              <span className="text-[8px] md:text-[10px] font-semibold text-[#6F4E52] tracking-[0.16em] uppercase mt-0.5">
+                Buy · Sell · Connect
               </span>
             </div>
           </button>
@@ -196,6 +207,36 @@ export function Header({
           </div>
         </div>
 
+        {/* Mobile Search Bar (Single unified search bar across the app) */}
+        <div className="md:hidden px-4 pb-3">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              onSearchSubmit(searchQuery);
+            }}
+            className="relative"
+          >
+            <Search
+              className="w-4 h-4 text-[#4A0E17] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              strokeWidth={2}
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder="Search Gothic Hub..."
+              aria-label="Search Gothic Hub"
+              className="w-full h-10 pl-10 pr-20 rounded-full bg-[#EFE0CE]/75 border border-[#4A0E17]/12 text-sm text-[#2D090E] placeholder:text-[#7D5C60] focus:outline-none focus:ring-2 focus:ring-[#4A0E17]/25 focus:bg-white transition-colors"
+            />
+            <button
+              type="submit"
+              className="absolute right-1 top-1/2 -translate-y-1/2 h-8 px-3.5 rounded-full bg-[#4A0E17] text-[#FAF3EB] text-xs font-semibold cursor-pointer"
+            >
+              Search
+            </button>
+          </form>
+        </div>
+
         {/* Mobile Notifications Popover */}
         {notifOpen && (
           <div className="md:hidden absolute right-4 top-16 w-80 max-w-[calc(100vw-2rem)] rounded-2xl bg-[#FAF3EB] border border-[#4A0E17]/15 shadow-xl p-4 z-50">
@@ -258,8 +299,15 @@ export function Header({
             <div>
               <div className="flex items-center justify-between pb-4 border-b border-[#E5D3BE]">
                 <div className="flex items-center gap-2">
-                  <BrandBagLogo className="w-8 h-8" />
-                  <span className="font-display text-xl font-bold text-[#4A0E17]">E-bazar</span>
+                  <img
+                    src={GOTHIC_HUB_EMBLEM}
+                    alt="Gothic Hub"
+                    className="h-9 w-auto object-contain"
+                  />
+                  <div className="leading-none">
+                    <span className="font-display text-lg font-bold text-[#4A0E17]">Gothic </span>
+                    <span className="font-display text-lg font-bold text-[#B88435]">Hub</span>
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -274,10 +322,11 @@ export function Header({
               <div className="mt-5 space-y-1.5">
                 {[
                   { id: 'home' as TabId, label: 'Home Showcase' },
-                  { id: 'browse' as TabId, label: 'Browse All Listings' },
-                  { id: 'sell' as TabId, label: 'Submit an Ad' },
-                  { id: 'chat' as TabId, label: 'Buyer & Seller Chat' },
+                  { id: 'browse' as TabId, label: 'Browse All Products' },
+                  { id: 'sell' as TabId, label: 'Submit a Product' },
+                  { id: 'chat' as TabId, label: 'Gothic Hub Support' },
                   { id: 'profile' as TabId, label: 'Wishlist & Orders' },
+                  { id: 'about' as TabId, label: 'About Gothic Hub' },
                   { id: 'admin' as TabId, label: 'Admin Dashboard' },
                 ].map((link) => (
                   <button

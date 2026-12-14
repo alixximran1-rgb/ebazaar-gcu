@@ -62,17 +62,14 @@ export function ProductCard({
       </div>
 
       {/* Card Content */}
-      <div className="p-3.5 flex flex-col flex-1 justify-between">
+      <div className="p-2.5 sm:p-3.5 flex flex-col flex-1 justify-between">
         <div>
           <h3 className="text-[13px] md:text-sm font-semibold text-[#2D090E] line-clamp-1 group-hover:text-[#4A0E17] transition-colors">
             {listing.title}
           </h3>
-          <p className="text-[11px] text-[#7D5C60] mt-0.5 truncate">
-            {listing.neighborhood} · {listing.city}
-          </p>
         </div>
 
-        <div className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="mt-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <span className="text-[14px] md:text-[15px] font-bold text-[#4A0E17] tabular-nums whitespace-nowrap">
             {formatPkr(listing.pricePkr)}
           </span>
@@ -83,7 +80,7 @@ export function ProductCard({
               e.stopPropagation();
               onAddToCart(listing);
             }}
-            className={`inline-flex items-center justify-center gap-1.5 px-2.5 md:px-3 py-1.5 rounded-lg text-[11px] md:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed ${
+            className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-2.5 md:px-3 py-1.5 rounded-lg text-[11px] md:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed ${
               cartQuantity > 0
                 ? 'bg-[#4A0E17] text-[#FAF3EB] hover:bg-[#5C141E]'
                 : 'bg-[#D4A359] hover:bg-[#C49144] text-[#2D090E]'

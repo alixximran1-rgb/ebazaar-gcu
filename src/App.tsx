@@ -24,6 +24,7 @@ import { BrowseView } from './components/BrowseView';
 import { SellView } from './components/SellView';
 import { ChatView } from './components/ChatView';
 import { ProfileView } from './components/ProfileView';
+import { AboutView } from './components/AboutView';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import { ListingDetailModal } from './components/ListingDetailModal';
 import { CartDrawer } from './components/CartDrawer';
@@ -47,7 +48,7 @@ export default function App() {
   });
 
   const [listings, setListings] = useState<Listing[]>(() =>
-    readStored('ebazar_listings_v2', INITIAL_LISTINGS)
+    readStored('gothichub_listings_v1', INITIAL_LISTINGS)
   );
   const [pendingAds, setPendingAds] = useState<PendingAd[]>(() =>
     readStored('ebazar_pending_ads_v1', INITIAL_PENDING_ADS)
@@ -59,10 +60,10 @@ export default function App() {
     readStored('ebazar_saved_v1', ['eb-101', 'eb-103'])
   );
   const [chats, setChats] = useState<ChatThread[]>(() =>
-    readStored('ebazar_chats_v1', INITIAL_CHATS)
+    readStored('gothichub_chats_v1', INITIAL_CHATS)
   );
   const [orders, setOrders] = useState<OrderRecord[]>(() =>
-    readStored('ebazar_orders_v2', INITIAL_ORDERS)
+    readStored('gothichub_orders_v1', INITIAL_ORDERS)
   );
   const [notifications, setNotifications] = useState<NotificationItem[]>(
     INITIAL_NOTIFICATIONS
@@ -95,7 +96,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('ebazar_listings_v2', JSON.stringify(listings));
+      localStorage.setItem('gothichub_listings_v1', JSON.stringify(listings));
     } catch {
       // Ignore storage quota errors
     }
@@ -127,7 +128,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('ebazar_chats_v1', JSON.stringify(chats));
+      localStorage.setItem('gothichub_chats_v1', JSON.stringify(chats));
     } catch {
       // Ignore storage quota errors
     }
@@ -135,7 +136,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('ebazar_orders_v2', JSON.stringify(orders));
+      localStorage.setItem('gothichub_orders_v1', JSON.stringify(orders));
     } catch {
       // Ignore storage quota errors
     }
@@ -211,15 +212,18 @@ export default function App() {
     setPendingAds((prev) => [ad, ...prev]);
   };
 
-  const handleApprovePendingAd = (adId: string) => {
+  const handleApprovePendingAd = (adId: string, finalPricePkr?: number) => {
     const target = pendingAds.find((ad) => ad.id === adId);
     if (!target) return;
 
+    const sellingPrice = finalPricePkr && finalPricePkr > 0 ? Math.round(finalPricePkr) : target.pricePkr;
+
     const approvedListing: Listing = {
-      id: `eb-live-${Date.now()}`,
+      id: `gh-live-${Date.now()}`,
       title: target.title,
-      pricePkr: target.pricePkr,
-      negotiable: true,
+      pricePkr: sellingPrice,
+      costPricePkr: target.costPricePkr ?? target.pricePkr,
+      negotiable: false,
       category: target.category,
       condition: target.condition,
       city: 'Lahore',
@@ -231,17 +235,17 @@ export default function App() {
       featured: false,
       status: 'active',
       isUserOwned: true,
-      specs: [target.condition, target.department, 'Admin Approved'],
+      specs: [target.condition, 'Fulfilled by Gothic Hub', 'Admin Approved'],
       seller: {
         id: `sel-${Date.now()}`,
-        name: target.sellerName,
+        name: 'Gothic Hub',
         city: 'Lahore',
         department: target.department,
         whatsapp: target.whatsapp,
         memberSince: '2026',
         verified: true,
         rating: 4.9,
-        responseTime: 'Typically replies in 15 mins',
+        responseTime: 'Typically replies in 10 mins',
       },
     };
 
@@ -300,15 +304,15 @@ export default function App() {
       listingPricePkr: listing.pricePkr,
       listingArtworkKey: listing.artworkKey,
       listingCustomImageUrl: listing.customImageUrl,
-      sellerName: listing.seller.name,
-      sellerCity: `${listing.neighborhood}, ${listing.city}`,
-      sellerVerified: listing.seller.verified,
+      sellerName: 'Gothic Hub Support',
+      sellerCity: 'Student-Run Store Support',
+      sellerVerified: true,
       unreadCount: 0,
       messages: [
         {
           id: `msg-${Date.now()}`,
           sender: 'seller',
-          text: `Assalam-o-Alaikum! Thanks for checking out ${listing.title}. Feel free to ask any questions or request a campus meetup.`,
+          text: `Assalam-o-Alaikum! Thanks for asking about ${listing.title}. Free delivery in GCU & radius, Rs. 100 in Lahore, and Rs. 300 across Pakistan via COD or Bank Transfer.`,
           timestamp: 'Just now',
         },
       ],
@@ -348,13 +352,13 @@ export default function App() {
       });
       const lower = text.toLowerCase();
       let reply =
-        'Yes, it is available! We can meet near Clock Tower or Main Gate between classes.';
-      if (lower.includes('negotiate') || lower.includes('offer') || lower.includes('final')) {
+        'Yes, it is in stock! Free delivery in GCU & radius, Rs. 100 in Lahore, or Rs. 300 nationwide.';
+      if (lower.includes('bank') || lower.includes('transfer') || lower.includes('pay')) {
         reply =
-          'I can offer a small student discount if we finalize the campus meetup today.';
-      } else if (lower.includes('delivery') || lower.includes('cod')) {
+          'We accept Cash on Delivery (COD) and Bank Transfer. Select Bank Transfer at checkout and our team will send account details on WhatsApp.';
+      } else if (lower.includes('gcu') || lower.includes('free') || lower.includes('delivery')) {
         reply =
-          'You can also add it to your cart and select a campus meetup point for inspection before paying.';
+          'Orders inside GCU Lahore & its radius get Free delivery! Add to cart and choose your campus meetup point at checkout.';
       }
 
       setChats((prev) =>
@@ -497,6 +501,8 @@ export default function App() {
             onGoToSell={() => handleNavigate('sell')}
           />
         )}
+
+        {activeTab === 'about' && <AboutView onNavigate={handleNavigate} />}
 
         {activeTab === 'admin' && (
           <AdminDashboardView

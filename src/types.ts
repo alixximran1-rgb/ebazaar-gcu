@@ -1,4 +1,4 @@
-export type TabId = 'home' | 'browse' | 'sell' | 'chat' | 'profile' | 'admin';
+export type TabId = 'home' | 'browse' | 'sell' | 'chat' | 'profile' | 'about' | 'admin';
 
 export type CategoryId =
   | 'mobiles'
@@ -14,12 +14,9 @@ export type CategoryId =
 
 export type ProductCondition = 'Brand New' | 'Like New' | 'Gently Used' | 'Used';
 
-export type CampusMeetupPoint =
-  | 'Main Gate'
-  | 'Clock Tower'
-  | 'Bukhari Auditorium'
-  | 'Library'
-  | 'Hostel';
+export type DeliveryZone = 'gcu' | 'lahore' | 'pakistan';
+
+export type PaymentMethod = 'COD' | 'Bank Transfer';
 
 export interface SellerInfo {
   id: string;
@@ -33,10 +30,18 @@ export interface SellerInfo {
   responseTime: string;
 }
 
+export type CampusMeetupPoint =
+  | 'Main Gate'
+  | 'Clock Tower'
+  | 'Bukhari Auditorium'
+  | 'Library'
+  | 'Hostel';
+
 export interface Listing {
   id: string;
   title: string;
   pricePkr: number;
+  costPricePkr?: number;
   negotiable: boolean;
   category: CategoryId;
   condition: ProductCondition;
@@ -57,6 +62,7 @@ export interface PendingAd {
   id: string;
   title: string;
   pricePkr: number;
+  costPricePkr?: number;
   category: CategoryId;
   condition: ProductCondition;
   description: string;
@@ -86,11 +92,17 @@ export interface OrderRecord {
   id: string;
   orderNumber: string;
   items: OrderItemSummary[];
+  subtotalPkr: number;
+  deliveryZone: DeliveryZone;
+  deliveryFeePkr: number;
   totalPkr: number;
+  paymentMethod: PaymentMethod;
   buyerName: string;
-  departmentRollNo: string;
+  departmentRollNo?: string;
   whatsapp: string;
-  meetupPoint: CampusMeetupPoint;
+  meetupPoint?: CampusMeetupPoint;
+  city?: string;
+  deliveryAddress?: string;
   note?: string;
   createdAt: string;
   status: 'Pending Confirmation' | 'Confirmed' | 'Completed';

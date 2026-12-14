@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, BadgeCheck, Send, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, MessageCircle, Send, ShieldCheck } from 'lucide-react';
 import type { ChatThread, Listing } from '../types';
-import { formatPkr } from '../data/marketplaceData';
+import { ADMIN_WHATSAPP_NUMBER, buildWhatsAppLink, formatPkr } from '../data/marketplaceData';
 import { ProductArtwork } from './Artwork';
 
 interface ChatViewProps {
@@ -14,9 +14,9 @@ interface ChatViewProps {
 }
 
 const QUICK_REPLIES = [
-  'Is this still available?',
-  'Can we negotiate slightly?',
-  'Is Cash on Delivery available?',
+  'Is this in stock right now?',
+  'How do I pay via Bank Transfer?',
+  'Can I get Free GCU delivery?',
 ];
 
 export function ChatView({
@@ -65,16 +65,24 @@ export function ChatView({
       <div className="mb-4 flex items-center justify-between">
         <div>
           <h1 className="font-display text-2xl md:text-3xl font-bold text-[#2D090E]">
-            Messages
+            Gothic Hub Support
           </h1>
           <p className="text-xs md:text-sm text-[#6F4E52] mt-0.5">
-            Direct buyer and seller conversations on E-bazar
+            Chat directly with our team about stock, delivery, COD, or Bank Transfer
           </p>
         </div>
-        <div className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-[#4A0E17] bg-[#EFE0CE] px-3 py-1.5 rounded-xl">
-          <ShieldCheck className="w-4 h-4 text-[#4A0E17]" />
-          <span>Protected In-App Chat</span>
-        </div>
+        <a
+          href={buildWhatsAppLink(
+            ADMIN_WHATSAPP_NUMBER,
+            'Assalam-o-Alaikum Gothic Hub Support! I have a question about a product.'
+          )}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-[#1F7A4C] hover:bg-[#18633D] px-3.5 py-2 rounded-xl transition-colors"
+        >
+          <MessageCircle className="w-4 h-4" />
+          <span>WhatsApp Support</span>
+        </a>
       </div>
 
       <div className="rounded-2xl overflow-hidden bg-white/85 border border-[#E6D4C0] shadow-xs grid grid-cols-1 md:grid-cols-12 min-h-[520px] max-h-[680px]">

@@ -364,7 +364,13 @@ export function ProfileView({
                         {formatPkr(order.totalPkr)}
                       </p>
                       <p className="text-[11px] text-[#6F4E52] mt-1">
-                        Meetup: {order.meetupPoint} · {order.departmentRollNo}
+                        {order.deliveryZone === 'gcu'
+                          ? `GCU Meetup: ${order.meetupPoint ?? 'Campus'}${
+                              order.departmentRollNo ? ` · ${order.departmentRollNo}` : ''
+                            }`
+                          : `${order.city ?? 'Delivery'} · ${order.deliveryAddress ?? ''}`}
+                        {' · '}
+                        <span className="font-semibold text-[#4A0E17]">{order.paymentMethod}</span>
                       </p>
                     </div>
                   </div>

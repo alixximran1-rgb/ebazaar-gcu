@@ -21,7 +21,7 @@ export function TrustModal({ open, onClose }: TrustModalProps) {
       <div className="relative z-10 w-full md:max-w-lg rounded-t-3xl md:rounded-3xl bg-[#FAF3EB] border border-[#E5D3BE] shadow-2xl p-6">
         <div className="flex items-center justify-between pb-3.5 border-b border-[#E5D3BE]">
           <h2 id="trust-modal-title" className="font-display text-xl font-bold text-[#4A0E17]">
-            E-bazar Buyer Protection &amp; Support
+            Gothic Hub Buyer Protection &amp; Delivery
           </h2>
           <button
             type="button"
@@ -37,10 +37,10 @@ export function TrustModal({ open, onClose }: TrustModalProps) {
           <div className="p-4 rounded-2xl bg-[#4A0E17] text-[#FAF3EB] flex items-start gap-3">
             <ShieldCheck className="w-6 h-6 text-[#D4A359] shrink-0 mt-0.5" />
             <div>
-              <h3 className="text-sm font-bold">Secure Transactions</h3>
+              <h3 className="text-sm font-bold">Secure COD &amp; Bank Transfer</h3>
               <p className="text-xs text-[#E6D4C0] mt-1 leading-relaxed">
-                Every Cash on Delivery order includes open-parcel verification before releasing
-                funds, plus CNIC-verified badges for trusted local sellers.
+                Every item is curated and quality-checked by Gothic Hub. Pay via Cash on Delivery
+                (COD) or Bank Transfer (details shared via WhatsApp after order confirmation).
               </p>
             </div>
           </div>
@@ -48,19 +48,19 @@ export function TrustModal({ open, onClose }: TrustModalProps) {
           <div className="p-4 rounded-2xl bg-[#EFE0CE] border border-[#DEC9B0] flex items-start gap-3">
             <Headphones className="w-6 h-6 text-[#4A0E17] shrink-0 mt-0.5" />
             <div>
-              <h3 className="text-sm font-bold text-[#2D090E]">24/7 Local Support</h3>
+              <h3 className="text-sm font-bold text-[#2D090E]">GCU &amp; Pakistan-Wide Support</h3>
               <p className="text-xs text-[#6F4E52] mt-1 leading-relaxed">
-                Our Karachi and Lahore dispute resolution desk assists with parcel inspection,
-                in-person meetup safety tips, and instant refund holds.
+                Free delivery in GCU Lahore &amp; radius, Rs. 100 across Lahore, and Rs. 300
+                nationwide across Pakistan with dedicated support.
               </p>
             </div>
           </div>
 
           <ul className="space-y-2 text-xs text-[#2D090E] pt-1">
             {[
-              'Inspect electronics, IMEI/PTA status, and serial numbers before paying.',
-              'Keep all negotiations inside E-bazar Chat for dispute coverage.',
-              'Free insured delivery on verified orders above Rs. 25,000.',
+              'Free delivery & campus meetup inside GCU Lahore and its radius.',
+              'Transparent flat delivery: Rs. 100 in Lahore, Rs. 300 rest of Pakistan.',
+              'Direct Gothic Hub Support for order tracking and product inquiries.',
             ].map((tip) => (
               <li key={tip} className="flex items-start gap-2">
                 <CheckCircle2 className="w-4 h-4 text-[#4A0E17] shrink-0 mt-0.5" />

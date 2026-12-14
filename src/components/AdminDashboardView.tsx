@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import {
+  Banknote,
   Check,
   CheckCircle2,
   Clock,
+  Lock,
   MapPin,
   MessageCircle,
   Package,
@@ -10,18 +12,21 @@ import {
   ShieldCheck,
   Star,
   Trash2,
+  TrendingUp,
   X,
 } from 'lucide-react';
 import type { CategoryId, Listing, OrderRecord, PendingAd, ProductCondition } from '../types';
 import { buildWhatsAppLink, CATEGORIES, formatPkr } from '../data/marketplaceData';
 import { ProductArtwork } from './Artwork';
 
+const ADMIN_PIN = '1234';
+
 interface AdminDashboardViewProps {
   orders: OrderRecord[];
   pendingAds: PendingAd[];
   liveListings: Listing[];
   onUpdateOrderStatus: (orderId: string, status: OrderRecord['status']) => void;
-  onApprovePendingAd: (adId: string) => void;
+  onApprovePendingAd: (adId: string, finalPricePkr?: number) => void;
   onRejectPendingAd: (adId: string) => void;
   onCreateDirectAd: (listing: Listing) => void;
   onToggleFeatured: (listingId: string) => void;
@@ -54,8 +59,19 @@ export function AdminDashboardView({
   onToggleStatus,
   onDeleteLiveAd,
 }: AdminDashboardViewProps) {
+  const [unlocked, setUnlocked] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('gothichub_admin_unlocked') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState('');
+
   const [activeSubTab, setActiveSubTab] = useState<'orders' | 'pending' | 'manage'>('orders');
   const [showNewAdForm, setShowNewAdForm] = useState(false);
+  const [markupPrices, setMarkupPrices] = useState<Record<string, string>>({});
 
   // Direct Admin Post Ad state
   const [title, setTitle] = useState('');
@@ -63,9 +79,83 @@ export function AdminDashboardView({
   const [category, setCategory] = useState<CategoryId>('electronics');
   const [condition, setCondition] = useState<ProductCondition>('Like New');
   const [city, setCity] = useState('Lahore');
-  const [neighborhood, setNeighborhood] = useState('Main Campus');
+  const [neighborhood, setNeighborhood] = useState('GCU Campus');
   const [description, setDescription] = useState('');
   const [featured, setFeatured] = useState(true);
+
+  const handleUnlock = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pinInput.trim() === ADMIN_PIN) {
+      setUnlocked(true);
+      setPinError('');
+      setPinInput('');
+      try {
+        sessionStorage.setItem('gothichub_admin_unlocked', '1');
+      } catch {
+        // Ignore
+      }
+    } else {
+      setPinError('Incorrect PIN. Try 1234.');
+    }
+  };
+
+  const handleLock = () => {
+    setUnlocked(false);
+    try {
+      sessionStorage.removeItem('gothichub_admin_unlocked');
+    } catch {
+      // Ignore
+    }
+  };
+
+  if (!unlocked) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-16">
+        <form
+          onSubmit={handleUnlock}
+          className="rounded-3xl bg-white/95 border border-[#4A0E17]/15 shadow-[0_14px_34px_rgba(74,14,23,0.1)] p-7 text-center space-y-5"
+        >
+          <div className="w-12 h-12 rounded-2xl bg-[#4A0E17] text-[#D4A359] flex items-center justify-center mx-auto">
+            <Lock className="w-6 h-6" />
+          </div>
+          <div>
+            <h1 className="font-display text-2xl font-bold text-[#2D090E]">
+              Gothic Hub Admin
+            </h1>
+            <p className="text-xs text-[#6F4E52] mt-1">
+              Enter your Admin PIN to manage orders, markup pricing, and listings.
+            </p>
+          </div>
+          <div>
+            <input
+              type="password"
+              inputMode="numeric"
+              value={pinInput}
+              onChange={(e) => {
+                setPinInput(e.target.value);
+                setPinError('');
+              }}
+              placeholder="Enter PIN (default: 1234)"
+              aria-label="Admin PIN"
+              className="w-full h-11 px-4 rounded-xl bg-[#FAF3EB] border border-[#4A0E17]/20 text-center text-sm font-semibold tracking-widest text-[#2D090E] focus:outline-none focus:ring-2 focus:ring-[#4A0E17]/30"
+            />
+            {pinError && <p className="text-xs text-red-700 font-medium mt-2">{pinError}</p>}
+          </div>
+          <button
+            type="submit"
+            className="w-full h-11 rounded-xl bg-[#4A0E17] hover:bg-[#5C141E] text-[#FAF3EB] text-sm font-bold transition-colors cursor-pointer"
+          >
+            Unlock Dashboard
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  const totalRevenuePkr = orders.reduce((sum, o) => sum + o.totalPkr, 0);
+  const pendingOrdersCount = orders.filter((o) => o.status === 'Pending Confirmation').length;
+  const activeListingsCount = liveListings.filter((l) => l.status === 'active').length;
+  const featuredListingsCount = liveListings.filter((l) => l.featured && l.status === 'active').length;
 
   const handleDirectPost = (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,17 +174,17 @@ export function AdminDashboardView({
       postedAt: 'Just now',
       description:
         description.trim() ||
-        `${title.trim()} posted directly by E-bazar Admin Team.`,
+        `${title.trim()} curated and fulfilled by Gothic Hub.`,
       artworkKey: CATEGORY_ARTWORK_FALLBACK[category],
       featured,
       status: 'active',
-      specs: [condition, 'Admin Verified', `${city} Campus`],
+      specs: [condition, 'Fulfilled by Gothic Hub', 'Admin Verified'],
       seller: {
         id: 'sel-admin',
-        name: 'E-bazar Official Desk',
+        name: 'Gothic Hub Official',
         city,
-        department: 'Marketplace Moderation',
-        memberSince: '2024',
+        department: 'Store Fulfillment',
+        memberSince: '2026',
         verified: true,
         rating: 5.0,
         responseTime: 'Instant response',
@@ -118,27 +208,70 @@ export function AdminDashboardView({
           </div>
           <div>
             <h1 className="font-display text-2xl md:text-3xl font-bold text-[#FAF3EB]">
-              Admin Moderation Dashboard
+              Gothic Hub Admin Dashboard
             </h1>
             <p className="text-xs md:text-sm text-[#E6D4C0] mt-0.5">
-              Review incoming student order requests, approve pending ads, and manage live campus listings.
+              Manage orders, set dropshipping markup prices on pending products, and curate live listings.
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-5 border-t md:border-t-0 border-[#D4A359]/25 pt-3 md:pt-0">
-          <div>
-            <p className="text-xl font-bold text-[#D4A359] tabular-nums">{orders.length}</p>
-            <p className="text-[11px] text-[#E6D4C0]">Orders</p>
+        <button
+          type="button"
+          onClick={handleLock}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#5C141E] hover:bg-[#6E1A26] border border-[#D4A359]/30 text-xs font-semibold text-[#FAF3EB] self-start md:self-auto cursor-pointer"
+        >
+          <Lock className="w-3.5 h-3.5 text-[#D4A359]" />
+          <span>Lock Admin</span>
+        </button>
+      </section>
+
+      {/* Overview Stats Cards */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4" aria-label="Store Overview">
+        <div className="rounded-2xl bg-white/95 border border-[#4A0E17]/12 p-4 shadow-xs">
+          <div className="flex items-center justify-between text-xs text-[#6F4E52]">
+            <span>Total Revenue</span>
+            <TrendingUp className="w-4 h-4 text-[#4A0E17]" />
           </div>
-          <div>
-            <p className="text-xl font-bold text-[#D4A359] tabular-nums">{pendingAds.length}</p>
-            <p className="text-[11px] text-[#E6D4C0]">Pending Ads</p>
+          <p className="text-xl md:text-2xl font-bold text-[#4A0E17] tabular-nums mt-1">
+            {formatPkr(totalRevenuePkr)}
+          </p>
+          <p className="text-[11px] text-[#6F4E52] mt-0.5">Across {orders.length} orders</p>
+        </div>
+
+        <div className="rounded-2xl bg-white/95 border border-[#4A0E17]/12 p-4 shadow-xs">
+          <div className="flex items-center justify-between text-xs text-[#6F4E52]">
+            <span>Orders</span>
+            <Package className="w-4 h-4 text-[#4A0E17]" />
           </div>
-          <div>
-            <p className="text-xl font-bold text-[#D4A359] tabular-nums">{liveListings.length}</p>
-            <p className="text-[11px] text-[#E6D4C0]">Live Ads</p>
+          <p className="text-xl md:text-2xl font-bold text-[#2D090E] tabular-nums mt-1">
+            {orders.length}
+          </p>
+          <p className="text-[11px] text-[#6F4E52] mt-0.5">
+            {pendingOrdersCount} pending confirmation
+          </p>
+        </div>
+
+        <div className="rounded-2xl bg-white/95 border border-[#4A0E17]/12 p-4 shadow-xs">
+          <div className="flex items-center justify-between text-xs text-[#6F4E52]">
+            <span>Active Listings</span>
+            <CheckCircle2 className="w-4 h-4 text-[#4A0E17]" />
           </div>
+          <p className="text-xl md:text-2xl font-bold text-[#2D090E] tabular-nums mt-1">
+            {activeListingsCount}
+          </p>
+          <p className="text-[11px] text-[#6F4E52] mt-0.5">{featuredListingsCount} featured on Home</p>
+        </div>
+
+        <div className="rounded-2xl bg-white/95 border border-[#4A0E17]/12 p-4 shadow-xs">
+          <div className="flex items-center justify-between text-xs text-[#6F4E52]">
+            <span>Pending Review</span>
+            <Clock className="w-4 h-4 text-[#4A0E17]" />
+          </div>
+          <p className="text-xl md:text-2xl font-bold text-[#4A0E17] tabular-nums mt-1">
+            {pendingAds.length}
+          </p>
+          <p className="text-[11px] text-[#6F4E52] mt-0.5">Awaiting markup &amp; approval</p>
         </div>
       </section>
 
@@ -204,19 +337,26 @@ export function AdminDashboardView({
             <div className="rounded-2xl bg-[#EFE0CE]/55 border border-[#4A0E17]/12 p-10 text-center">
               <p className="font-display text-lg font-bold text-[#4A0E17]">No incoming orders yet</p>
               <p className="text-xs text-[#6F4E52] mt-1">
-                Student cart requests submitted through E-bazar will appear here.
+                Orders placed through Gothic Hub will appear here.
               </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {orders.map((order) => {
+                const deliverySummary =
+                  order.deliveryZone === 'gcu'
+                    ? `GCU Meetup: ${order.meetupPoint ?? 'Campus'} (Free)`
+                    : `${order.city ?? 'Delivery'}: ${order.deliveryAddress ?? ''} (${formatPkr(
+                        order.deliveryFeePkr
+                      )})`;
+
                 const msg = [
                   `Assalam-o-Alaikum ${order.buyerName}!`,
-                  `Regarding your E-bazar Order ${order.orderNumber}:`,
+                  `Regarding your Gothic Hub Order ${order.orderNumber}:`,
                   ...order.items.map((i) => `- ${i.title} (x${i.quantity})`),
+                  `Delivery: ${deliverySummary}`,
+                  `Payment: ${order.paymentMethod}`,
                   `Total: ${formatPkr(order.totalPkr)}`,
-                  `Meetup Point: ${order.meetupPoint}`,
-                  `Let us know your exact availability to hand over your items.`,
                 ].join('\n');
 
                 const buyerWaHref = buildWhatsAppLink(order.whatsapp, msg);
@@ -237,9 +377,11 @@ export function AdminDashboardView({
                           </div>
                           <h3 className="text-base font-bold text-[#2D090E] mt-0.5">
                             {order.buyerName}{' '}
-                            <span className="text-xs font-medium text-[#6F4E52]">
-                              ({order.departmentRollNo})
-                            </span>
+                            {order.departmentRollNo && (
+                              <span className="text-xs font-medium text-[#6F4E52]">
+                                ({order.departmentRollNo})
+                              </span>
+                            )}
                           </h3>
                         </div>
 
@@ -284,19 +426,23 @@ export function AdminDashboardView({
                         ))}
                       </div>
 
-                      {/* Meetup & Contact */}
-                      <div className="rounded-xl bg-[#EFE0CE]/55 border border-[#4A0E17]/10 p-3 text-xs space-y-1">
-                        <div className="flex items-center justify-between">
+                      {/* Delivery & Payment */}
+                      <div className="rounded-xl bg-[#EFE0CE]/55 border border-[#4A0E17]/10 p-3 text-xs space-y-1.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="inline-flex items-center gap-1 font-semibold text-[#4A0E17]">
-                            <MapPin className="w-3.5 h-3.5" />
-                            <span>Meetup: {order.meetupPoint}</span>
+                            <MapPin className="w-3.5 h-3.5 shrink-0" />
+                            <span>{deliverySummary}</span>
                           </span>
                           <span className="font-semibold text-[#2D090E] tabular-nums">
                             {order.whatsapp}
                           </span>
                         </div>
+                        <div className="flex items-center gap-1.5 text-[11px] text-[#4A0E17] font-semibold">
+                          <Banknote className="w-3.5 h-3.5" />
+                          <span>Payment: {order.paymentMethod}</span>
+                        </div>
                         {order.note && (
-                          <p className="text-[11px] text-[#6F4E52] pt-1">Note: {order.note}</p>
+                          <p className="text-[11px] text-[#6F4E52]">Note: {order.note}</p>
                         )}
                       </div>
                     </div>
@@ -344,6 +490,11 @@ export function AdminDashboardView({
               {pendingAds.map((ad) => {
                 const catLabel =
                   CATEGORIES.find((c) => c.id === ad.category)?.label ?? ad.category;
+                const supplierCost = ad.costPricePkr ?? ad.pricePkr;
+                const draftPriceStr = markupPrices[ad.id] ?? String(ad.pricePkr);
+                const sellingPrice = Number(draftPriceStr) || 0;
+                const profit = sellingPrice - supplierCost;
+
                 return (
                   <div
                     key={ad.id}
@@ -368,13 +519,50 @@ export function AdminDashboardView({
                         <h3 className="text-sm md:text-base font-bold text-[#2D090E] mt-0.5 truncate">
                           {ad.title}
                         </h3>
-                        <p className="text-sm font-bold text-[#4A0E17] tabular-nums mt-0.5">
-                          {formatPkr(ad.pricePkr)}
-                        </p>
                         <p className="text-xs text-[#6F4E52] mt-1 line-clamp-2">{ad.description}</p>
                         <p className="text-[11px] font-medium text-[#4A0E17] mt-1.5">
-                          {ad.sellerName} ({ad.department}) · {ad.whatsapp}
+                          Supplier: {ad.sellerName} ({ad.department}) · {ad.whatsapp}
                         </p>
+                      </div>
+                    </div>
+
+                    {/* Dropshipping Markup Control */}
+                    <div className="rounded-xl bg-[#EFE0CE]/60 border border-[#4A0E17]/12 p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                      <div>
+                        <span className="text-[#6F4E52] block text-[11px]">Supplier Cost</span>
+                        <span className="font-bold text-[#2D090E] tabular-nums">
+                          {formatPkr(supplierCost)}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <label
+                          htmlFor={`markup-${ad.id}`}
+                          className="text-[11px] font-semibold text-[#4A0E17]"
+                        >
+                          Selling Price:
+                        </label>
+                        <input
+                          id={`markup-${ad.id}`}
+                          type="number"
+                          min={1}
+                          value={draftPriceStr}
+                          onChange={(e) =>
+                            setMarkupPrices((prev) => ({ ...prev, [ad.id]: e.target.value }))
+                          }
+                          className="w-28 h-8 px-2.5 rounded-lg bg-white border border-[#4A0E17]/20 text-xs font-bold text-[#4A0E17] tabular-nums"
+                        />
+                      </div>
+
+                      <div className="text-right">
+                        <span className="text-[#6F4E52] block text-[11px]">Your Profit</span>
+                        <span
+                          className={`font-bold tabular-nums ${
+                            profit >= 0 ? 'text-emerald-800' : 'text-red-700'
+                          }`}
+                        >
+                          {profit >= 0 ? `+${formatPkr(profit)}` : formatPkr(profit)}
+                        </span>
                       </div>
                     </div>
 
@@ -390,7 +578,7 @@ export function AdminDashboardView({
 
                       <button
                         type="button"
-                        onClick={() => onApprovePendingAd(ad.id)}
+                        onClick={() => onApprovePendingAd(ad.id, sellingPrice)}
                         className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#4A0E17] hover:bg-[#5C141E] text-[#FAF3EB] text-xs font-bold transition-colors cursor-pointer"
                       >
                         <Check className="w-3.5 h-3.5 text-[#D4A359]" />

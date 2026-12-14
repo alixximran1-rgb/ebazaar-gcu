@@ -1,14 +1,11 @@
 import React from 'react';
 import {
-  BadgeCheck,
   Check,
   Clock,
   Heart,
-  MapPin,
   MessageSquare,
   ShieldCheck,
   ShoppingCart,
-  Star,
   X,
 } from 'lucide-react';
 import type { Listing } from '../types';
@@ -131,11 +128,6 @@ export function ListingDetailModal({
 
               <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#6F4E52]">
                 <span className="inline-flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-[#4A0E17]" />
-                  {listing.neighborhood}, {listing.city}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1">
                   <Clock className="w-3.5 h-3.5 text-[#4A0E17]" />
                   {listing.postedAt}
                 </span>
@@ -144,39 +136,6 @@ export function ListingDetailModal({
               <p className="mt-4 text-sm text-[#3F1F23] leading-relaxed">
                 {listing.description}
               </p>
-
-              {/* Seller Card */}
-              <div className="mt-5 p-4 rounded-2xl bg-[#EFE0CE]/65 border border-[#4A0E17]/12 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-11 h-11 rounded-full bg-[#4A0E17] text-[#D4A359] font-display font-bold text-base flex items-center justify-center shrink-0">
-                    {listing.seller.name
-                      .split(' ')
-                      .map((part) => part[0])
-                      .join('')
-                      .slice(0, 2)}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-sm font-bold text-[#2D090E] truncate">
-                        {listing.seller.name}
-                      </span>
-                      {listing.seller.verified && (
-                        <BadgeCheck className="w-4 h-4 text-[#4A0E17] shrink-0" />
-                      )}
-                    </div>
-                    <p className="text-[11px] text-[#6F4E52]">
-                      {listing.seller.department
-                        ? `${listing.seller.department} · `
-                        : ''}
-                      {listing.seller.responseTime}
-                    </p>
-                  </div>
-                </div>
-                <div className="inline-flex items-center gap-1 text-xs font-bold text-[#4A0E17] tabular-nums shrink-0">
-                  <Star className="w-3.5 h-3.5 text-[#D4A359]" fill="#D4A359" />
-                  <span>{listing.seller.rating.toFixed(1)}</span>
-                </div>
-              </div>
             </div>
 
             {/* Action CTAs */}
@@ -188,7 +147,7 @@ export function ListingDetailModal({
                   className="h-12 rounded-xl bg-[#4A0E17] hover:bg-[#5C141E] text-[#FAF3EB] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <MessageSquare className="w-4 h-4 text-[#D4A359]" />
-                  <span>Chat Seller</span>
+                  <span>Chat Support</span>
                 </button>
 
                 <button
@@ -220,13 +179,13 @@ export function ListingDetailModal({
                   }}
                   className="w-full h-10 rounded-xl bg-[#EFE0CE] hover:bg-[#E4CEB5] text-[#4A0E17] text-xs font-bold transition-colors cursor-pointer"
                 >
-                  View Cart &amp; Request Campus Meetup
+                  View Cart &amp; Checkout
                 </button>
               )}
 
               <p className="text-[11px] text-[#6F4E52] inline-flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#4A0E17] shrink-0" />
-                <span>Protected by E-bazar Campus Meetup &amp; Verified Student Network.</span>
+                <span>Curated &amp; fulfilled by Gothic Hub · Free GCU Delivery &amp; Nationwide COD.</span>
               </p>
             </div>
           </div>

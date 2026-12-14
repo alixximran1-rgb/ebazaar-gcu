@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { MapPin, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import { MapPin, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import type { CartItem, CategoryId, Listing } from '../types';
 import { CATEGORIES, PAKISTAN_CITIES } from '../data/marketplaceData';
 import { CategoryIcon } from './CategoryIcon';
@@ -93,26 +93,15 @@ export function BrowseView({
             Browse Marketplace
           </h1>
           <p className="text-xs md:text-sm text-[#6F4E52] mt-1">
-            Explore verified ads across Pakistan ·{' '}
+            Explore curated products at Gothic Hub ·{' '}
             <span className="font-semibold text-[#4A0E17] tabular-nums">
-              {activeListings.length} {activeListings.length === 1 ? 'listing' : 'listings'}
+              {activeListings.length} {activeListings.length === 1 ? 'product' : 'products'}
             </span>
           </p>
         </div>
 
-        {/* Search, City & Sort Row */}
+        {/* City & Sort Row (Search lives in Header) */}
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative flex-1 sm:w-64 min-w-[200px]">
-            <Search className="w-4 h-4 text-[#4A0E17] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Search items, brands, cities..."
-              aria-label="Search marketplace"
-              className="w-full h-10 pl-10 pr-3 rounded-xl bg-[#EFE0CE]/70 border border-[#DEC9B0] text-sm text-[#2D090E] placeholder:text-[#7D5C60] focus:outline-none focus:ring-2 focus:ring-[#4A0E17]/25 focus:bg-[#FAF3EB]"
-            />
-          </div>
 
           <div className="relative">
             <MapPin className="w-4 h-4 text-[#4A0E17] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />

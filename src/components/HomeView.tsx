@@ -2,15 +2,14 @@ import React, { useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
+  ChevronLeft,
   ChevronRight,
   Headphones,
-  Search,
   Send,
   ShieldCheck,
 } from 'lucide-react';
 import type { CartItem, CategoryId, Listing } from '../types';
-import { CATEGORIES } from '../data/marketplaceData';
-import { CategoryIcon } from './CategoryIcon';
+import { HERO_ARCHES_IMAGE, HERO_SLIDE_2_IMAGE, HERO_SLIDE_3_IMAGE } from './Artwork';
 import { ProductCard } from './ProductCard';
 
 interface HomeViewProps {
@@ -31,31 +30,40 @@ interface HomeViewProps {
 
 const HERO_SLIDES = [
   {
-    badge: "Pakistan's Trusted Marketplace",
-    brandTitle: 'E-bazar',
-    headline: 'Buy & Sell Anything, Easily!',
-    subcopy: 'Discover great deals, sell your items, and shop smarter with E-bazar.',
-    cta: 'Explore Now',
+    badge: 'Student-Led Initiative · GCU Lahore',
+    brandTitle: 'Gothic Hub',
+    headline: 'Buy & Sell Smarter.',
+    subcopy:
+      'An independent student-run marketplace for curated tech, accessories, and everyday essentials across Lahore and Pakistan.',
+    cta: 'Explore Store',
     action: 'explore' as const,
+    image: HERO_ARCHES_IMAGE,
+    imageAlt: 'GCU Lahore red-brick Gothic heritage building and Clock Tower',
+    imagePosition: 'object-top',
+  },
+  {
+    badge: 'Nationwide Delivery',
+    brandTitle: 'Gothic Hub',
+    headline: 'COD & Bank Transfer',
+    subcopy:
+      'Order online with Cash on Delivery or Bank Transfer—from campus meetups to doorstep delivery across Pakistan.',
+    cta: 'Shop All Products',
+    action: 'explore' as const,
+    image: HERO_SLIDE_2_IMAGE,
+    imageAlt: 'Curated electronics and gaming gear on Gothic Hub',
     imagePosition: 'object-center',
   },
   {
-    badge: 'Verified Local Sellers',
-    brandTitle: 'E-bazar',
-    headline: 'Lahore, Karachi & Islamabad',
-    subcopy: 'Inspect electronics, watches, vehicles, and artisan furniture near you.',
-    cta: 'Browse Verified Ads',
-    action: 'explore' as const,
-    imagePosition: 'object-[65%_40%]',
-  },
-  {
-    badge: 'Zero Listing Fees',
-    brandTitle: 'E-bazar',
-    headline: 'Sell in Under 60 Seconds',
-    subcopy: 'Reach thousands of local buyers today with direct in-app chat.',
-    cta: 'Post Your Ad',
+    badge: 'Dropship With Us',
+    brandTitle: 'Gothic Hub',
+    headline: 'Submit Products to Our Store',
+    subcopy:
+      'Have quality items to sell? Submit your product for Gothic Hub review and reach buyers nationwide.',
+    cta: 'Submit Product',
     action: 'sell' as const,
-    imagePosition: 'object-[35%_55%]',
+    image: HERO_SLIDE_3_IMAGE,
+    imageAlt: 'Curated watches and lifestyle accessories on Gothic Hub',
+    imagePosition: 'object-center',
   },
 ];
 
@@ -78,9 +86,12 @@ export function HomeView({
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
 
-  const featuredListings = listings
-    .filter((item) => item.status === 'active' && item.featured)
-    .slice(0, 4);
+  const activeFeatured = listings.filter((item) => item.status === 'active' && item.featured);
+  const featuredListings = (
+    activeFeatured.length > 0
+      ? activeFeatured
+      : listings.filter((item) => item.status === 'active')
+  ).slice(0, 8);
 
   const activeSlide = HERO_SLIDES[slideIdx];
 
@@ -92,138 +103,90 @@ export function HomeView({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 md:px-8 pt-3 md:pt-6 pb-10 space-y-6 md:space-y-9">
-      {/* Mobile Search Bar (Desktop search lives inside the single sleek top header) */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          onSearchSubmit(searchQuery);
-        }}
-        className="relative md:hidden"
-      >
-        <Search
-          className="w-4 h-4 text-[#4A0E17] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
-          strokeWidth={2}
-        />
-        <input
-          type="search"
-          value={searchQuery}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search for anything..."
-          aria-label="Search for anything"
-          className="w-full h-11 pl-10 pr-24 rounded-full bg-[#EFE0CE]/65 border border-[#4A0E17]/12 text-sm text-[#2D090E] placeholder:text-[#7D5C60] focus:outline-none focus:ring-2 focus:ring-[#4A0E17]/25 focus:bg-white transition-colors"
-        />
-        <button
-          type="submit"
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 h-8 px-3.5 rounded-full bg-[#4A0E17] text-[#FAF3EB] text-xs font-semibold cursor-pointer"
-        >
-          Search
-        </button>
-      </form>
+    <div className="max-w-7xl mx-auto px-3.5 sm:px-4 md:px-8 pt-3 md:pt-6 pb-8 space-y-5 md:space-y-9">
+      {/* Hero Banner: Compact Split Layout so image fits cleanly without cropping */}
+      <section className="relative rounded-2xl md:rounded-3xl overflow-hidden bg-[#4A0E17] border border-[#4A0E17]/15 shadow-[0_14px_34px_rgba(74,14,23,0.16)] grid grid-cols-1 md:grid-cols-12">
+        {/* Image Frame (Top on Mobile, Right on Desktop) */}
+        <div className="relative md:order-2 md:col-span-6 h-[190px] sm:h-[230px] md:h-[340px] bg-[#2D070D] overflow-hidden">
+          <img
+            src={activeSlide.image}
+            alt={activeSlide.imageAlt}
+            referrerPolicy="no-referrer"
+            className={`w-full h-full object-cover ${activeSlide.imagePosition} transition-all duration-500`}
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#4A0E17] via-transparent to-transparent md:bg-gradient-to-r md:from-[#4A0E17] md:via-[#4A0E17]/20 md:to-transparent" />
+        </div>
 
-      {/* Hero Banner with GCU Photo + Warm Editorial Maroon & Gold Blend */}
-      <section className="relative rounded-3xl overflow-hidden min-h-[340px] md:min-h-[570px] flex items-center border border-[#D4A359]/30 shadow-[0_14px_34px_rgba(74,14,23,0.16)]">
-        <img
-          src={`${import.meta.env.BASE_URL}assets/aistudio/faizan.jpg`}
-          alt="E-bazar hero banner"
-          className="absolute inset-0 z-0 w-full h-full object-fill "
-        />
-        <div
-          className="absolute inset-0 z-10 pointer-events-none"
-          style={{
-            background:
-              'linear-gradient(90deg, rgba(42, 7, 12, 0.94) 0%, rgba(74, 14, 23, 0.78) 42%, rgba(74, 14, 23, 0.15) 75%, rgba(0, 0, 0, 0) 100%)',
-          }}
-        />
-
-        <div className="relative z-20 p-6 md:p-12 max-w-xl">
-          {/* Warm Translucent Gold-Tinted Glass Pill */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#D4A359]/20 border border-[#D4A359]/40 backdrop-blur-xs text-[#F3D19E] text-xs font-medium mb-3">
+        {/* Copy & Controls (Bottom on Mobile, Left on Desktop) */}
+        <div className="relative z-10 md:order-1 md:col-span-6 p-5 pb-14 md:p-10 flex flex-col justify-center">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4A359]/20 border border-[#D4A359]/40 text-[#F3D19E] text-[11px] md:text-xs font-medium mb-2.5 w-fit">
             <ShieldCheck className="w-3.5 h-3.5 text-[#F3D19E] shrink-0" />
             <span>{activeSlide.badge}</span>
           </div>
 
-          <h1 className="font-display text-4xl md:text-6xl font-bold text-[#D4A359] tracking-tight leading-none">
+          <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-[#D4A359] tracking-tight leading-none">
             {activeSlide.brandTitle}
           </h1>
 
-          <p className="font-display text-xl md:text-3xl font-bold text-white mt-2 leading-tight text-balance">
+          <p className="font-display text-lg sm:text-xl md:text-2xl font-bold text-white mt-2 leading-tight text-balance">
             {activeSlide.headline}
           </p>
 
-          <p className="text-xs md:text-base text-[#EFE0CE] mt-2.5 max-w-md leading-relaxed">
+          <p className="text-xs md:text-sm text-[#EFE0CE] mt-2 max-w-md leading-relaxed">
             {activeSlide.subcopy}
           </p>
 
           <button
             type="button"
             onClick={() => (activeSlide.action === 'sell' ? onPostAd() : onExploreAll())}
-            className="mt-5 inline-flex items-center gap-2 px-5 md:px-6 py-2.5 md:py-3 rounded-full bg-[#D4A359] hover:bg-[#C49144] text-[#2D090E] text-sm font-bold shadow-md transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+            className="mt-4 w-fit inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#D4A359] hover:bg-[#C49144] text-[#2D090E] text-xs md:text-sm font-bold shadow-md transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
           >
             <span>{activeSlide.cta}</span>
             <ArrowRight className="w-4 h-4" strokeWidth={2.2} />
           </button>
         </div>
 
-        {/* Interactive Slide Indicators */}
-        <div className="absolute bottom-4 right-5 z-20 flex items-center gap-2">
-          {HERO_SLIDES.map((slide, idx) => (
-            <button
-              key={slide.headline}
-              type="button"
-              aria-label={`Show slide ${idx + 1}`}
-              onClick={() => setSlideIdx(idx)}
-              className={`h-2.5 rounded-full transition-all cursor-pointer ${slideIdx === idx
-                ? 'w-5 bg-[#D4A359]'
-                : 'w-2.5 bg-white/80 hover:bg-white'
-                }`}
-            />
-          ))}
-        </div>
-      </section>
-
-      {/* Shop by Category (5x2 on Mobile, 1x10 Single Row on Desktop) */}
-      <section aria-labelledby="shop-by-category-heading">
-        <div className="flex items-center justify-between mb-3.5 md:mb-4">
-          <div className="flex items-center gap-2.5">
-            <span className="w-1 h-5 rounded-full bg-[#4A0E17]" aria-hidden="true" />
-            <h2
-              id="shop-by-category-heading"
-              className="font-display text-lg md:text-2xl font-bold text-[#2D090E]"
-            >
-              Shop by Category
-            </h2>
-          </div>
+        {/* Manual Slide Controls: Arrows + Dots */}
+        <div className="absolute bottom-3.5 right-4 md:bottom-4 md:right-5 z-20 flex items-center gap-2">
           <button
             type="button"
-            onClick={() => onSelectCategory('all')}
-            className="inline-flex items-center gap-1 text-xs md:text-sm font-semibold text-[#4A0E17] hover:text-[#5C141E] transition-colors cursor-pointer"
+            aria-label="Previous banner slide"
+            onClick={() =>
+              setSlideIdx((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)
+            }
+            className="w-8 h-8 rounded-full bg-black/45 hover:bg-[#4A0E17] text-white border border-white/25 flex items-center justify-center transition-colors cursor-pointer backdrop-blur-xs"
           >
-            <span>View All</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ChevronLeft className="w-4 h-4" />
           </button>
-        </div>
 
-        <div className="grid grid-cols-5 md:grid-cols-10 gap-2 md:gap-3">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => onSelectCategory(cat.id)}
-              className="group flex flex-col items-center justify-center text-center p-2 md:p-2.5 rounded-xl bg-[#EFE0CE]/80 hover:bg-[#F6ECE1] border border-[#4A0E17]/12 shadow-[0_2px_8px_rgba(74,14,23,0.05)] hover:-translate-y-1 hover:shadow-lg hover:shadow-[#4A0E17]/10 transition-all duration-200 min-h-[78px] md:min-h-[94px] cursor-pointer"
-            >
-              <span className="text-[#4A0E17] group-hover:scale-110 transition-transform duration-200">
-                <CategoryIcon name={cat.iconName} className="w-5 h-5 md:w-6 md:h-6" />
-              </span>
-              <span className="mt-1.5 text-[10px] md:text-[11px] font-medium text-[#2D090E] leading-tight line-clamp-2">
-                {cat.label}
-              </span>
-            </button>
-          ))}
+          <div className="flex items-center gap-1.5">
+            {HERO_SLIDES.map((slide, idx) => (
+              <button
+                key={slide.headline}
+                type="button"
+                aria-label={`Show slide ${idx + 1}`}
+                onClick={() => setSlideIdx(idx)}
+                className={`h-2.5 rounded-full transition-all cursor-pointer ${
+                  slideIdx === idx
+                    ? 'w-5 bg-[#D4A359]'
+                    : 'w-2.5 bg-white/80 hover:bg-white'
+                }`}
+              />
+            ))}
+          </div>
+
+          <button
+            type="button"
+            aria-label="Next banner slide"
+            onClick={() => setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length)}
+            className="w-8 h-8 rounded-full bg-black/45 hover:bg-[#4A0E17] text-white border border-white/25 flex items-center justify-center transition-colors cursor-pointer backdrop-blur-xs"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
         </div>
       </section>
 
-      {/* Featured Listings (2 cols on Mobile, 4 cols on Desktop) */}
+      {/* Featured Listings (2 cols on Mobile, 4 cols on Desktop — 8 items / 2 rows) */}
       <section aria-labelledby="featured-listings-heading">
         <div className="flex items-center justify-between mb-3.5 md:mb-4">
           <div className="flex items-center gap-2.5">
@@ -322,7 +285,7 @@ export function HomeView({
         {subscribed ? (
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#FAF3EB] text-[#4A0E17] text-xs font-semibold border border-[#D4A359]/40">
             <CheckCircle2 className="w-4 h-4 text-[#4A0E17]" />
-            <span>Subscribed to E-bazar weekly deals.</span>
+            <span>Subscribed to Gothic Hub weekly deals.</span>
           </div>
         ) : (
           <form onSubmit={handleNewsletter} className="flex items-center gap-2 w-full sm:w-auto">

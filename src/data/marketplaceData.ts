@@ -2,6 +2,7 @@ import type {
   CampusMeetupPoint,
   CategoryId,
   ChatThread,
+  DeliveryZone,
   Listing,
   NotificationItem,
   OrderRecord,
@@ -55,6 +56,32 @@ export const CAMPUS_MEETUP_POINTS: CampusMeetupPoint[] = [
   'Bukhari Auditorium',
   'Library',
   'Hostel',
+];
+
+export const DELIVERY_ZONES: {
+  id: DeliveryZone;
+  label: string;
+  description: string;
+  feePkr: number;
+}[] = [
+  {
+    id: 'gcu',
+    label: 'GCU & Radius',
+    description: 'Free campus meetup or nearby radius delivery',
+    feePkr: 0,
+  },
+  {
+    id: 'lahore',
+    label: 'Lahore',
+    description: 'Same/next-day Lahore courier delivery',
+    feePkr: 100,
+  },
+  {
+    id: 'pakistan',
+    label: 'Rest of Pakistan',
+    description: 'Tracked nationwide courier delivery',
+    feePkr: 300,
+  },
 ];
 
 export const ADMIN_WHATSAPP_NUMBER = '923004128950';
@@ -195,7 +222,7 @@ export const INITIAL_LISTINGS: Listing[] = [
     description:
       'Complete custom desktop rig with Ryzen 7 7800X3D, RTX 4070 12GB, 32GB DDR5 RAM, dual 27-inch LG UltraGear 165Hz monitors, and custom mechanical keyboard.',
     artworkKey: 'gaming',
-    featured: false,
+    featured: true,
     status: 'active',
     specs: ['RTX 4070 12GB', 'Dual 165Hz Monitors', '32GB DDR5 RAM'],
     seller: {
@@ -223,7 +250,7 @@ export const INITIAL_LISTINGS: Listing[] = [
     description:
       'Natural Titanium iPhone 15 Pro 256GB, officially PTA approved with FBR receipt. Physical SIM + eSIM working seamlessly. Zero scratches, 96% battery health.',
     artworkKey: 'iphone',
-    featured: false,
+    featured: true,
     status: 'active',
     specs: ['256GB Natural Titanium', 'Official PTA Approved', '96% Battery Health'],
     seller: {
@@ -251,7 +278,7 @@ export const INITIAL_LISTINGS: Listing[] = [
     description:
       'Hand-crafted solid Sheesham wood 5-seater drawing room sofa upholstered in warm ivory cotton-linen fabric. Direct workshop pricing with nationwide cargo option.',
     artworkKey: 'sofa',
-    featured: false,
+    featured: true,
     status: 'active',
     specs: ['Solid Sheesham Frame', '5-Seater Set', 'Matte Walnut Finish'],
     seller: {
@@ -277,7 +304,7 @@ export const INITIAL_LISTINGS: Listing[] = [
     description:
       'Full-frame mirrorless Canon EOS R6 with RF 50mm f/1.8 STM lens. Shutter count under 12,000. Ideal for wedding, portrait, and commercial photography.',
     artworkKey: 'camera',
-    featured: false,
+    featured: true,
     status: 'active',
     specs: ['Shutter Count < 12k', 'RF 50mm f/1.8 Included', '2 Original Batteries'],
     seller: {
@@ -370,7 +397,7 @@ export const INITIAL_PENDING_ADS: PendingAd[] = [
 export const INITIAL_ORDERS: OrderRecord[] = [
   {
     id: 'ord-9001',
-    orderNumber: '#EB-48210',
+    orderNumber: '#GH-48210',
     items: [
       {
         listingId: 'eb-101',
@@ -380,7 +407,11 @@ export const INITIAL_ORDERS: OrderRecord[] = [
         artworkKey: 'airpods',
       },
     ],
+    subtotalPkr: 45000,
+    deliveryZone: 'gcu',
+    deliveryFeePkr: 0,
     totalPkr: 45000,
+    paymentMethod: 'COD',
     buyerName: 'Zainab Raza',
     departmentRollNo: 'BBA-23-114',
     whatsapp: '+92 304 8821904',
@@ -398,21 +429,21 @@ export const INITIAL_CHATS: ChatThread[] = [
     listingTitle: 'AirPods Pro 2nd Gen',
     listingPricePkr: 45000,
     listingArtworkKey: 'airpods',
-    sellerName: 'Hamza Tariq',
-    sellerCity: 'Gulberg III, Lahore',
+    sellerName: 'Gothic Hub Support',
+    sellerCity: 'Student-Run Store Support',
     sellerVerified: true,
     unreadCount: 1,
     messages: [
       {
         id: 'm1',
         sender: 'me',
-        text: 'Assalam-o-Alaikum Hamza, are the AirPods Pro 2nd Gen still available?',
+        text: 'Assalam-o-Alaikum, are the AirPods Pro 2nd Gen in stock for GCU meetup?',
         timestamp: '10:14 AM',
       },
       {
         id: 'm2',
         sender: 'seller',
-        text: 'Walaikum Assalam! Yes, still available. You can check the Apple serial number in person near Clock Tower.',
+        text: 'Walaikum Assalam! Yes, in stock. Free delivery at GCU Clock Tower or Main Gate, or Rs. 100 across Lahore via COD / Bank Transfer.',
         timestamp: '10:18 AM',
       },
     ],
@@ -423,21 +454,21 @@ export const INITIAL_CHATS: ChatThread[] = [
     listingTitle: "Fossil Men's Watch",
     listingPricePkr: 28000,
     listingArtworkKey: 'watch',
-    sellerName: 'Zara Ahmed',
-    sellerCity: 'Clifton Block 5, Karachi',
+    sellerName: 'Gothic Hub Support',
+    sellerCity: 'Pakistan-Wide Delivery',
     sellerVerified: true,
-    unreadCount: 1,
+    unreadCount: 0,
     messages: [
       {
         id: 'm3',
         sender: 'me',
-        text: 'Hi Zara, does the Fossil watch come with Cash on Delivery to Lahore?',
+        text: 'Hi, how much is delivery for the Fossil watch outside Lahore?',
         timestamp: 'Yesterday',
       },
       {
         id: 'm4',
         sender: 'seller',
-        text: 'Yes, I can dispatch via TCS Insured Cash on Delivery with E-bazar Buyer Protection.',
+        text: 'Nationwide Pakistan delivery is Rs. 300 via Cash on Delivery or Bank Transfer (we share bank details on WhatsApp after order confirmation).',
         timestamp: 'Yesterday',
       },
     ],
@@ -447,16 +478,16 @@ export const INITIAL_CHATS: ChatThread[] = [
 export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
   {
     id: 'n1',
-    title: 'New reply from Hamza Tariq',
-    body: 'AirPods Pro 2nd Gen is still available in Gulberg III, Lahore.',
+    title: 'Reply from Gothic Hub Support',
+    body: 'AirPods Pro 2nd Gen is in stock with Free GCU campus delivery.',
     time: '5m ago',
     read: false,
     targetTab: 'chat',
   },
   {
     id: 'n2',
-    title: 'Price drop alert in Electronics',
-    body: 'MacBook Air M2 256GB in Islamabad is trending with verified seller badge.',
+    title: 'Trending in Electronics',
+    body: 'MacBook Air M2 256GB is available with COD & Bank Transfer.',
     time: '1h ago',
     read: false,
     targetTab: 'browse',
