@@ -50,8 +50,8 @@ const HERO_SLIDES = [
     cta: 'Shop All Products',
     action: 'explore' as const,
     image: HERO_SLIDE_2_IMAGE,
-    imageAlt: 'Curated electronics and gaming gear on Gothic Hub',
-    imagePosition: 'object-center',
+    imageAlt: 'GCU Lahore Gothic arched hall and vaulted wooden ceiling',
+    imagePosition: 'object-[center_42%]',
   },
   {
     badge: 'Dropship With Us',
@@ -62,8 +62,8 @@ const HERO_SLIDES = [
     cta: 'Submit Product',
     action: 'sell' as const,
     image: HERO_SLIDE_3_IMAGE,
-    imageAlt: 'Curated watches and lifestyle accessories on Gothic Hub',
-    imagePosition: 'object-center',
+    imageAlt: 'GCU Lahore red-brick amphitheater and heritage courtyard',
+    imagePosition: 'object-[center_62%]',
   },
 ];
 
@@ -107,14 +107,14 @@ export function HomeView({
       {/* Hero Banner: Compact Split Layout so image fits cleanly without cropping */}
       <section className="relative rounded-2xl md:rounded-3xl overflow-hidden bg-[#4A0E17] border border-[#4A0E17]/15 shadow-[0_14px_34px_rgba(74,14,23,0.16)] grid grid-cols-1 md:grid-cols-12">
         {/* Image Frame (Top on Mobile, Right on Desktop) */}
-        <div className="relative md:order-2 md:col-span-6 h-[190px] sm:h-[230px] md:h-[340px] bg-[#2D070D] overflow-hidden">
+        <div className="relative md:order-2 md:col-span-6 h-[210px] sm:h-[250px] md:h-[340px] bg-[#2D070D] overflow-hidden">
           <img
             src={activeSlide.image}
             alt={activeSlide.imageAlt}
             referrerPolicy="no-referrer"
             className={`w-full h-full object-cover ${activeSlide.imagePosition} transition-all duration-500`}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#4A0E17] via-transparent to-transparent md:bg-gradient-to-r md:from-[#4A0E17] md:via-[#4A0E17]/20 md:to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#4A0E17]/75 via-transparent to-transparent md:bg-gradient-to-r md:from-[#4A0E17]/70 md:via-transparent md:to-transparent" />
         </div>
 
         {/* Copy & Controls (Bottom on Mobile, Left on Desktop) */}

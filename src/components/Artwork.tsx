@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 
 import gcuCampusHero from '../assets/images/gcu_campus_hero.jpg';
+import gcuHallHero from '../assets/images/gcu_hall_hero.jpg';
+import gcuAmphitheaterHero from '../assets/images/gcu_amphitheater_hero.jpg';
 import productGamingSetup from '../assets/images/product_gaming_setup_1796969110282.jpg';
 import productLuxuryWatch from '../assets/images/product_luxury_watch_1796969109772.jpg';
 import productAirpodsPro from '../assets/images/product_airpods_pro_1796969109493.jpg';
@@ -20,8 +22,8 @@ import gothicHubLogo from '../assets/images/gothic_hub_logo.jpg';
 import gothicHubEmblem from '../assets/images/gothic_hub_emblem.png';
 
 export const HERO_ARCHES_IMAGE = gcuCampusHero;
-export const HERO_SLIDE_2_IMAGE = productGamingSetup;
-export const HERO_SLIDE_3_IMAGE = productLuxuryWatch;
+export const HERO_SLIDE_2_IMAGE = gcuHallHero;
+export const HERO_SLIDE_3_IMAGE = gcuAmphitheaterHero;
 export const GOTHIC_HUB_LOGO = gothicHubLogo;
 export const GOTHIC_HUB_EMBLEM = gothicHubEmblem;
 
