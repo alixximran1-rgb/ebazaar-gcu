@@ -1,4 +1,4 @@
-export type TabId = 'home' | 'browse' | 'sell' | 'chat' | 'profile' | 'about' | 'admin';
+export type TabId = 'home' | 'browse' | 'sell' | 'chat' | 'profile' | 'about' | 'terms' | 'admin';
 
 export type CategoryId =
   | 'mobiles'

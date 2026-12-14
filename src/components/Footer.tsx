@@ -82,6 +82,15 @@ export function Footer({ onNavigate, onOpenTrustModal }: FooterProps) {
                 </button>
               </li>
               <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('terms')}
+                  className="hover:text-[#D4A359] transition-colors cursor-pointer"
+                >
+                  Terms &amp; Conditions
+                </button>
+              </li>
+              <li>
                 <a
                   href={`${import.meta.env.BASE_URL}admin`}
                   onClick={(e) => {

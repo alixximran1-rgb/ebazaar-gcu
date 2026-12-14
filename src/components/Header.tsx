@@ -327,6 +327,7 @@ export function Header({
                   { id: 'chat' as TabId, label: 'Gothic Hub Support' },
                   { id: 'profile' as TabId, label: 'Wishlist & Orders' },
                   { id: 'about' as TabId, label: 'About Gothic Hub' },
+                  { id: 'terms' as TabId, label: 'Terms & Conditions' },
                   { id: 'admin' as TabId, label: 'Admin Dashboard' },
                 ].map((link) => (
                   <button

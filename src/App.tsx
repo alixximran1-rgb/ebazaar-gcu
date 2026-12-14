@@ -39,6 +39,7 @@ import { SellView } from './components/SellView';
 import { ChatView } from './components/ChatView';
 import { ProfileView } from './components/ProfileView';
 import { AboutView } from './components/AboutView';
+import { TermsView } from './components/TermsView';
 const AdminDashboardView = React.lazy(() =>
   import('./components/AdminDashboardView').then((m) => ({
     default: m.AdminDashboardView,
@@ -610,6 +611,8 @@ export default function App() {
         )}
 
         {activeTab === 'about' && <AboutView onNavigate={handleNavigate} />}
+
+        {activeTab === 'terms' && <TermsView onNavigate={handleNavigate} />}
 
         {activeTab === 'admin' && (
           <Suspense
