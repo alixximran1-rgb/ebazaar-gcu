@@ -27,6 +27,7 @@ import {
   insertOrderDb,
   insertPendingAdDb,
   isSupabaseConfigured,
+  supabase,
   updateListingDb,
   updateOrderStatusDb,
 } from './lib/supabase';
@@ -69,7 +70,7 @@ export default function App() {
   );
 
   const [listings, setListings] = useState<Listing[]>(() =>
-    readStored('gothichub_listings_v2', INITIAL_LISTINGS)
+    isSupabaseConfigured ? [] : readStored('gothichub_listings_v2', INITIAL_LISTINGS)
   );
   const [pendingAds, setPendingAds] = useState<PendingAd[]>(() =>
     isSupabaseConfigured ? [] : readStored('ebazar_pending_ads_v1', INITIAL_PENDING_ADS)
@@ -130,19 +131,46 @@ export default function App() {
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     let cancelled = false;
-    fetchPublicListings().then((remote) => {
-      if (!cancelled && remote !== null && !adminSyncedRef.current) {
-        setListings(remote);
-      }
-    });
+
+    const syncFromDb = () => {
+      if (adminSyncedRef.current) return;
+      fetchPublicListings().then((remote) => {
+        if (!cancelled && remote !== null && !adminSyncedRef.current) {
+          setListings(remote);
+        }
+      });
+    };
+
+    syncFromDb();
+
     fetchBuyerChatsDb().then((remoteChats) => {
       if (!cancelled && remoteChats !== null) {
         setChats(remoteChats);
         setActiveThreadId(remoteChats[0]?.id ?? null);
       }
     });
+
+    window.addEventListener('focus', syncFromDb);
+
+    const channel = supabase
+      ?.channel('public-listings-sync')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'listings' },
+        () => {
+          if (!adminSyncedRef.current) {
+            syncFromDb();
+          }
+        }
+      )
+      .subscribe();
+
     return () => {
       cancelled = true;
+      window.removeEventListener('focus', syncFromDb);
+      if (channel && supabase) {
+        void supabase.removeChannel(channel);
+      }
     };
   }, []);
 
@@ -331,26 +359,47 @@ export default function App() {
 
   const handleToggleFeatured = (listingId: string) => {
     const target = listings.find((l) => l.id === listingId);
+    if (!target) return;
+    const nextFeatured = !target.featured;
     setListings((prev) =>
       prev.map((item) =>
-        item.id === listingId ? { ...item, featured: !item.featured } : item
+        item.id === listingId ? { ...item, featured: nextFeatured } : item
       )
     );
-    if (target) {
-      void updateListingDb(listingId, { featured: !target.featured });
+    if (isSupabaseConfigured) {
+      void updateListingDb(listingId, { featured: nextFeatured }).then((ok) => {
+        if (!ok) {
+          setListings((prev) =>
+            prev.map((item) =>
+              item.id === listingId ? { ...item, featured: target.featured } : item
+            )
+          );
+          alert('Could not update listing in database. Please sign in to Admin again.');
+        }
+      });
     }
   };
 
   const handleToggleListingStatus = (listingId: string) => {
     const target = listings.find((l) => l.id === listingId);
-    const nextStatus = target?.status === 'active' ? 'sold' : 'active';
+    if (!target) return;
+    const nextStatus = target.status === 'active' ? 'sold' : 'active';
     setListings((prev) =>
       prev.map((item) =>
         item.id === listingId ? { ...item, status: nextStatus } : item
       )
     );
-    if (target) {
-      void updateListingDb(listingId, { status: nextStatus });
+    if (isSupabaseConfigured) {
+      void updateListingDb(listingId, { status: nextStatus }).then((ok) => {
+        if (!ok) {
+          setListings((prev) =>
+            prev.map((item) =>
+              item.id === listingId ? { ...item, status: target.status } : item
+            )
+          );
+          alert('Could not update status in database. Please sign in to Admin again.');
+        }
+      });
     }
   };
 
@@ -358,21 +407,39 @@ export default function App() {
     listingId: string,
     updates: Partial<Pick<Listing, 'title' | 'pricePkr' | 'costPricePkr'>>
   ) => {
+    const previous = listings.find((l) => l.id === listingId);
     setListings((prev) =>
       prev.map((item) => (item.id === listingId ? { ...item, ...updates } : item))
     );
-    void updateListingDb(listingId, {
-      title: updates.title,
-      pricePkr: updates.pricePkr,
-      costPricePkr: updates.costPricePkr ?? null,
-    });
+    if (isSupabaseConfigured) {
+      void updateListingDb(listingId, {
+        title: updates.title,
+        pricePkr: updates.pricePkr,
+        costPricePkr: updates.costPricePkr ?? null,
+      }).then((ok) => {
+        if (!ok && previous) {
+          setListings((prev) =>
+            prev.map((item) => (item.id === listingId ? previous : item))
+          );
+          alert('Could not save changes to database. Please sign in to Admin again.');
+        }
+      });
+    }
   };
 
   const handleDeleteListing = (listingId: string) => {
+    const previous = listings;
     setListings((prev) => prev.filter((item) => item.id !== listingId));
     setSavedIds((prev) => prev.filter((id) => id !== listingId));
     setCartItems((prev) => prev.filter((item) => item.listing.id !== listingId));
-    void deleteListingDb(listingId);
+    if (isSupabaseConfigured) {
+      void deleteListingDb(listingId).then((ok) => {
+        if (!ok) {
+          setListings(previous);
+          alert('Could not delete from database. Please sign in to Admin at /admin first.');
+        }
+      });
+    }
   };
 
   const handleSelectThread = (threadId: string) => {
