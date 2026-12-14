@@ -122,7 +122,7 @@ export function HomeView({
       </form>
 
       {/* Hero Banner with GCU Photo + Warm Editorial Maroon & Gold Blend */}
-      <section className="relative rounded-3xl overflow-hidden min-h-[340px] md:min-h-[420px] flex items-center border border-[#D4A359]/30 shadow-[0_14px_34px_rgba(74,14,23,0.16)]">
+      <section className="relative rounded-3xl overflow-hidden min-h-[340px] md:min-h-[570px] flex items-center border border-[#D4A359]/30 shadow-[0_14px_34px_rgba(74,14,23,0.16)]">
         <img
           src={`${import.meta.env.BASE_URL}assets/aistudio/faizan.jpg`}
           alt="E-bazar hero banner"
