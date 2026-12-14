@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type {
   CartItem,
   CategoryId,
@@ -39,13 +39,15 @@ function readStored<T>(key: string, fallback: T): T {
   }
 }
 
+function isAdminPath(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.location.pathname.replace(/\/+$/, '').endsWith('/admin');
+}
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState<TabId>(() => {
-    if (typeof window !== 'undefined' && window.location.pathname === '/admin') {
-      return 'admin';
-    }
-    return 'home';
-  });
+  const [activeTab, setActiveTab] = useState<TabId>(() =>
+    isAdminPath() ? 'admin' : 'home'
+  );
 
   const [listings, setListings] = useState<Listing[]>(() =>
     readStored('gothichub_listings_v1', INITIAL_LISTINGS)
@@ -81,10 +83,12 @@ export default function App() {
   const [detailListing, setDetailListing] = useState<Listing | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [trustModalOpen, setTrustModalOpen] = useState(false);
+  const [cartToast, setCartToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     const handlePopState = () => {
-      if (window.location.pathname === '/admin') {
+      if (isAdminPath()) {
         setActiveTab('admin');
       } else if (activeTab === 'admin') {
         setActiveTab('home');
@@ -147,7 +151,8 @@ export default function App() {
 
   const handleNavigate = (tab: TabId) => {
     setActiveTab(tab);
-    const targetPath = tab === 'admin' ? '/admin' : '/';
+    const base = import.meta.env.BASE_URL.replace(/\/+$/, '');
+    const targetPath = tab === 'admin' ? `${base}/admin` : base || '/';
     if (window.location.pathname !== targetPath) {
       window.history.pushState({}, '', targetPath);
     }
@@ -185,6 +190,13 @@ export default function App() {
       }
       return [...prev, { listing, quantity: 1 }];
     });
+    setCartToast(listing.title);
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setCartToast(null);
+    }, 3200);
   };
 
   const handleUpdateCartQty = (listingId: string, delta: number) => {
@@ -272,6 +284,15 @@ export default function App() {
           ? { ...item, status: item.status === 'active' ? 'sold' : 'active' }
           : item
       )
+    );
+  };
+
+  const handleUpdateLiveListing = (
+    listingId: string,
+    updates: Partial<Pick<Listing, 'title' | 'pricePkr' | 'costPricePkr'>>
+  ) => {
+    setListings((prev) =>
+      prev.map((item) => (item.id === listingId ? { ...item, ...updates } : item))
     );
   };
 
@@ -515,6 +536,7 @@ export default function App() {
             onCreateDirectAd={(newListing) => setListings((prev) => [newListing, ...prev])}
             onToggleFeatured={handleToggleFeatured}
             onToggleStatus={handleToggleListingStatus}
+            onUpdateLiveListing={handleUpdateLiveListing}
             onDeleteLiveAd={handleDeleteListing}
           />
         )}
@@ -559,6 +581,28 @@ export default function App() {
         open={trustModalOpen}
         onClose={() => setTrustModalOpen(false)}
       />
+
+      {cartToast && !cartOpen && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-[#4A0E17] text-[#FAF3EB] border border-[#D4A359]/40 shadow-xl px-4 py-3 flex items-center justify-between gap-3"
+        >
+          <span className="text-xs font-medium truncate">
+            Added <strong className="text-[#D4A359]">{cartToast}</strong> to cart
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setCartToast(null);
+              setCartOpen(true);
+            }}
+            className="px-3 py-1.5 rounded-lg bg-[#D4A359] hover:bg-[#C49144] text-[#2D090E] text-[11px] font-bold shrink-0 cursor-pointer"
+          >
+            View Cart
+          </button>
+        </div>
+      )}
     </div>
   );
 }

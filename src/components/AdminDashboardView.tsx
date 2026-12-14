@@ -8,7 +8,9 @@ import {
   MapPin,
   MessageCircle,
   Package,
+  Pencil,
   Plus,
+  Search,
   ShieldCheck,
   Star,
   Trash2,
@@ -31,6 +33,10 @@ interface AdminDashboardViewProps {
   onCreateDirectAd: (listing: Listing) => void;
   onToggleFeatured: (listingId: string) => void;
   onToggleStatus: (listingId: string) => void;
+  onUpdateLiveListing: (
+    listingId: string,
+    updates: Partial<Pick<Listing, 'title' | 'pricePkr' | 'costPricePkr'>>
+  ) => void;
   onDeleteLiveAd: (listingId: string) => void;
 }
 
@@ -57,6 +63,7 @@ export function AdminDashboardView({
   onCreateDirectAd,
   onToggleFeatured,
   onToggleStatus,
+  onUpdateLiveListing,
   onDeleteLiveAd,
 }: AdminDashboardViewProps) {
   const [unlocked, setUnlocked] = useState<boolean>(() => {
@@ -72,6 +79,12 @@ export function AdminDashboardView({
   const [activeSubTab, setActiveSubTab] = useState<'orders' | 'pending' | 'manage'>('orders');
   const [showNewAdForm, setShowNewAdForm] = useState(false);
   const [markupPrices, setMarkupPrices] = useState<Record<string, string>>({});
+  const [orderSearch, setOrderSearch] = useState('');
+  const [orderStatusFilter, setOrderStatusFilter] = useState<'All' | OrderRecord['status']>('All');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editPrice, setEditPrice] = useState('');
+  const [editCost, setEditCost] = useState('');
 
   // Direct Admin Post Ad state
   const [title, setTitle] = useState('');
@@ -333,6 +346,40 @@ export function AdminDashboardView({
       {/* TAB 1: Incoming Orders */}
       {activeSubTab === 'orders' && (
         <div className="space-y-4">
+          {orders.length > 0 && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="relative flex-1 max-w-sm">
+                <Search className="w-4 h-4 text-[#6F4E52] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  value={orderSearch}
+                  onChange={(e) => setOrderSearch(e.target.value)}
+                  placeholder="Search order #, buyer, or WhatsApp..."
+                  className="w-full h-9 pl-9 pr-3 rounded-xl bg-white border border-[#4A0E17]/15 text-xs text-[#2D090E] focus:outline-none focus:ring-2 focus:ring-[#4A0E17]/25"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(['All', 'Pending Confirmation', 'Confirmed', 'Completed'] as const).map(
+                  (status) => (
+                    <button
+                      key={status}
+                      type="button"
+                      onClick={() => setOrderStatusFilter(status)}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                        orderStatusFilter === status
+                          ? 'bg-[#4A0E17] text-[#FAF3EB]'
+                          : 'bg-[#EFE0CE]/80 text-[#4A0E17] hover:bg-[#EFE0CE]'
+                      }`}
+                    >
+                      {status}
+                    </button>
+                  )
+                )}
+              </div>
+            </div>
+          )}
+
           {orders.length === 0 ? (
             <div className="rounded-2xl bg-[#EFE0CE]/55 border border-[#4A0E17]/12 p-10 text-center">
               <p className="font-display text-lg font-bold text-[#4A0E17]">No incoming orders yet</p>
@@ -342,7 +389,18 @@ export function AdminDashboardView({
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {orders.map((order) => {
+              {orders
+                .filter((order) => {
+                  if (orderStatusFilter !== 'All' && order.status !== orderStatusFilter) {
+                    return false;
+                  }
+                  const q = orderSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  return `${order.orderNumber} ${order.buyerName} ${order.whatsapp}`
+                    .toLowerCase()
+                    .includes(q);
+                })
+                .map((order) => {
                 const deliverySummary =
                   order.deliveryZone === 'gcu'
                     ? `GCU Meetup: ${order.meetupPoint ?? 'Campus'} (Free)`
@@ -692,71 +750,147 @@ export function AdminDashboardView({
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {liveListings.map((item) => (
-              <div
-                key={item.id}
-                className="rounded-2xl bg-white/95 border border-[#4A0E17]/12 p-4 flex items-center gap-4 shadow-xs"
-              >
-                <div className="w-20 h-18 rounded-xl overflow-hidden bg-[#EFE0CE] shrink-0">
-                  <ProductArtwork
-                    artworkKey={item.artworkKey}
-                    title={item.title}
-                    customImageUrl={item.customImageUrl}
-                  />
-                </div>
+            {liveListings.map((item) => {
+              const isEditing = editingId === item.id;
+              return (
+                <div
+                  key={item.id}
+                  className="rounded-2xl bg-white/95 border border-[#4A0E17]/12 p-4 flex flex-col gap-3 shadow-xs"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-20 h-18 rounded-xl overflow-hidden bg-[#EFE0CE] shrink-0">
+                      <ProductArtwork
+                        artworkKey={item.artworkKey}
+                        title={item.title}
+                        customImageUrl={item.customImageUrl}
+                      />
+                    </div>
 
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-[#2D090E] truncate">{item.title}</h3>
-                    <span
-                      className={`text-[11px] font-bold shrink-0 ${
-                        item.status === 'active' ? 'text-emerald-800' : 'text-[#7D5C60]'
-                      }`}
-                    >
-                      {item.status === 'active' ? 'Live' : 'Sold'}
-                    </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-sm font-bold text-[#2D090E] truncate">{item.title}</h3>
+                        <span
+                          className={`text-[11px] font-bold shrink-0 ${
+                            item.status === 'active' ? 'text-emerald-800' : 'text-[#7D5C60]'
+                          }`}
+                        >
+                          {item.status === 'active' ? 'Live' : 'Sold'}
+                        </span>
+                      </div>
+                      <p className="text-sm font-bold text-[#4A0E17] tabular-nums mt-0.5">
+                        {formatPkr(item.pricePkr)}
+                        {item.costPricePkr !== undefined && (
+                          <span className="ml-2 text-[11px] font-medium text-[#6F4E52]">
+                            (Cost: {formatPkr(item.costPricePkr)})
+                          </span>
+                        )}
+                      </p>
+
+                      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onToggleFeatured(item.id)}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                            item.featured
+                              ? 'bg-[#D4A359] text-[#2D090E] border-[#D4A359]'
+                              : 'bg-[#FAF3EB] text-[#6F4E52] border-[#4A0E17]/15 hover:bg-[#EFE0CE]'
+                          }`}
+                        >
+                          <Star className="w-3 h-3" fill={item.featured ? 'currentColor' : 'none'} />
+                          <span>{item.featured ? 'Featured' : 'Feature'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => onToggleStatus(item.id)}
+                          className="px-2.5 py-1 rounded-lg bg-[#EFE0CE] hover:bg-[#E4CEB5] text-[#4A0E17] text-[11px] font-semibold transition-colors cursor-pointer"
+                        >
+                          {item.status === 'active' ? 'Mark Sold' : 'Relist'}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isEditing) {
+                              setEditingId(null);
+                            } else {
+                              setEditingId(item.id);
+                              setEditTitle(item.title);
+                              setEditPrice(String(item.pricePkr));
+                              setEditCost(item.costPricePkr !== undefined ? String(item.costPricePkr) : '');
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FAF3EB] hover:bg-[#EFE0CE] border border-[#4A0E17]/15 text-[#4A0E17] text-[11px] font-semibold transition-colors cursor-pointer"
+                        >
+                          <Pencil className="w-3 h-3" />
+                          <span>{isEditing ? 'Cancel' : 'Edit'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          aria-label={`Delete ${item.title}`}
+                          onClick={() => onDeleteLiveAd(item.id)}
+                          className="p-1.5 rounded-lg text-[#7D5C60] hover:text-[#4A0E17] hover:bg-[#EFE0CE] transition-colors cursor-pointer ml-auto"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                  <p className="text-sm font-bold text-[#4A0E17] tabular-nums mt-0.5">
-                    {formatPkr(item.pricePkr)}
-                  </p>
-                  <p className="text-[11px] text-[#6F4E52] truncate">
-                    {item.seller.name} · {item.neighborhood}, {item.city}
-                  </p>
 
-                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onToggleFeatured(item.id)}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
-                        item.featured
-                          ? 'bg-[#D4A359] text-[#2D090E] border-[#D4A359]'
-                          : 'bg-[#FAF3EB] text-[#6F4E52] border-[#4A0E17]/15 hover:bg-[#EFE0CE]'
-                      }`}
+                  {isEditing && (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const nextPrice = Number(editPrice);
+                        if (!editTitle.trim() || !nextPrice || nextPrice <= 0) return;
+                        onUpdateLiveListing(item.id, {
+                          title: editTitle.trim(),
+                          pricePkr: Math.round(nextPrice),
+                          costPricePkr: editCost ? Math.round(Number(editCost)) : undefined,
+                        });
+                        setEditingId(null);
+                      }}
+                      className="pt-3 border-t border-[#EFE0CE] grid grid-cols-1 sm:grid-cols-4 gap-2"
                     >
-                      <Star className="w-3 h-3" fill={item.featured ? 'currentColor' : 'none'} />
-                      <span>{item.featured ? 'Featured' : 'Feature'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => onToggleStatus(item.id)}
-                      className="px-2.5 py-1 rounded-lg bg-[#EFE0CE] hover:bg-[#E4CEB5] text-[#4A0E17] text-[11px] font-semibold transition-colors cursor-pointer"
-                    >
-                      {item.status === 'active' ? 'Mark Sold' : 'Relist'}
-                    </button>
-
-                    <button
-                      type="button"
-                      aria-label={`Delete ${item.title}`}
-                      onClick={() => onDeleteLiveAd(item.id)}
-                      className="p-1.5 rounded-lg text-[#7D5C60] hover:text-[#4A0E17] hover:bg-[#EFE0CE] transition-colors cursor-pointer ml-auto"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+                      <input
+                        type="text"
+                        required
+                        value={editTitle}
+                        onChange={(e) => setEditTitle(e.target.value)}
+                        placeholder="Title"
+                        className="sm:col-span-2 h-8 px-2.5 rounded-lg bg-[#FAF3EB] border border-[#4A0E17]/15 text-xs"
+                      />
+                      <input
+                        type="number"
+                        required
+                        min={1}
+                        value={editPrice}
+                        onChange={(e) => setEditPrice(e.target.value)}
+                        placeholder="Sell PKR"
+                        className="h-8 px-2.5 rounded-lg bg-[#FAF3EB] border border-[#4A0E17]/15 text-xs tabular-nums"
+                      />
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="number"
+                          min={0}
+                          value={editCost}
+                          onChange={(e) => setEditCost(e.target.value)}
+                          placeholder="Cost"
+                          className="w-full h-8 px-2 rounded-lg bg-[#FAF3EB] border border-[#4A0E17]/15 text-xs tabular-nums"
+                        />
+                        <button
+                          type="submit"
+                          className="h-8 px-3 rounded-lg bg-[#4A0E17] text-[#FAF3EB] text-[11px] font-bold shrink-0 cursor-pointer"
+                        >
+                          Save
+                        </button>
+                      </div>
+                    </form>
+                  )}
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

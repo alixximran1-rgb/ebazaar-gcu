@@ -94,7 +94,7 @@ export function BottomNav({ activeTab, onNavigate, unreadChatCount }: BottomNavP
             )}
           </div>
           <span className={`text-[11px] leading-none ${activeTab === 'chat' ? 'font-bold' : 'font-medium'}`}>
-            Chat
+            Support
           </span>
           <span
             className={`h-0.5 w-6 rounded-full transition-opacity ${

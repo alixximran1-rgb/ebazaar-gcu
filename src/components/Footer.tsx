@@ -83,7 +83,7 @@ export function Footer({ onNavigate, onOpenTrustModal }: FooterProps) {
               </li>
               <li>
                 <a
-                  href="/admin"
+                  href={`${import.meta.env.BASE_URL}admin`}
                   onClick={(e) => {
                     e.preventDefault();
                     onNavigate('admin');

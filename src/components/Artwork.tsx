@@ -128,7 +128,7 @@ function EditorialFallbackVisual({
       <span className="font-display text-xs font-semibold text-[#4A0E17] line-clamp-1 max-w-[180px]">
         {title}
       </span>
-      <span className="text-[10px] text-[#6F4E52] mt-0.5">E-bazar Verified Listing</span>
+      <span className="text-[10px] text-[#6F4E52] mt-0.5">Gothic Hub Verified</span>
     </div>
   );
 }

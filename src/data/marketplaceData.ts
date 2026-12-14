@@ -84,7 +84,7 @@ export const DELIVERY_ZONES: {
   },
 ];
 
-export const ADMIN_WHATSAPP_NUMBER = '923004128950';
+export const ADMIN_WHATSAPP_NUMBER = '923169599762';
 
 export function formatPkr(amount: number): string {
   return `Rs. ${amount.toLocaleString('en-PK')}`;
