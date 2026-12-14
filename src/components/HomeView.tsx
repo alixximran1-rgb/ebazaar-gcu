@@ -10,7 +10,6 @@ import {
 } from 'lucide-react';
 import type { CartItem, CategoryId, Listing } from '../types';
 import { CATEGORIES } from '../data/marketplaceData';
-import { HERO_ARCHES_IMAGE } from './Artwork';
 import { CategoryIcon } from './CategoryIcon';
 import { ProductCard } from './ProductCard';
 
@@ -125,9 +124,9 @@ export function HomeView({
       {/* Hero Banner with GCU Photo + Warm Editorial Maroon & Gold Blend */}
       <section className="relative rounded-3xl overflow-hidden min-h-[340px] md:min-h-[420px] flex items-center border border-[#D4A359]/30 shadow-[0_14px_34px_rgba(74,14,23,0.16)]">
         <img
-          src={HERO_ARCHES_IMAGE}
-          alt="Historic Lahore red-brick arches and clock tower at golden hour"
-          className="absolute inset-0 z-0 w-full h-full object-cover object-[75%_18%] contrast-110 saturate-110"
+          src={`${import.meta.env.BASE_URL}assets/aistudio/faizan.jpg`}
+          alt="E-bazar hero banner"
+          className="absolute inset-0 z-0 w-full h-full object-fill "
         />
         <div
           className="absolute inset-0 z-10 pointer-events-none"
@@ -174,11 +173,10 @@ export function HomeView({
               type="button"
               aria-label={`Show slide ${idx + 1}`}
               onClick={() => setSlideIdx(idx)}
-              className={`h-2.5 rounded-full transition-all cursor-pointer ${
-                slideIdx === idx
-                  ? 'w-5 bg-[#D4A359]'
-                  : 'w-2.5 bg-white/80 hover:bg-white'
-              }`}
+              className={`h-2.5 rounded-full transition-all cursor-pointer ${slideIdx === idx
+                ? 'w-5 bg-[#D4A359]'
+                : 'w-2.5 bg-white/80 hover:bg-white'
+                }`}
             />
           ))}
         </div>
