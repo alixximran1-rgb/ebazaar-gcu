@@ -192,7 +192,7 @@ export function AdminDashboardView({
         // Ignore
       }
     } else {
-      setPinError('Incorrect PIN. Try 1234.');
+      setPinError('Incorrect PIN.');
     }
   };
 
@@ -267,7 +267,7 @@ export function AdminDashboardView({
                   setPinInput(e.target.value);
                   setPinError('');
                 }}
-                placeholder="Enter PIN (default: 1234)"
+                placeholder="Enter Admin PIN"
                 aria-label="Admin PIN"
                 className="w-full h-11 px-4 rounded-xl bg-[#FAF3EB] border border-[#4A0E17]/20 text-center text-sm font-semibold tracking-widest text-[#2D090E] focus:outline-none focus:ring-2 focus:ring-[#4A0E17]/30"
               />

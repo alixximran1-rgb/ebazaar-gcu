@@ -71,19 +71,19 @@ export default function App() {
     readStored('gothichub_listings_v2', INITIAL_LISTINGS)
   );
   const [pendingAds, setPendingAds] = useState<PendingAd[]>(() =>
-    readStored('ebazar_pending_ads_v1', INITIAL_PENDING_ADS)
+    isSupabaseConfigured ? [] : readStored('ebazar_pending_ads_v1', INITIAL_PENDING_ADS)
   );
   const [cartItems, setCartItems] = useState<CartItem[]>(() =>
     readStored('ebazar_cart_v1', [])
   );
   const [savedIds, setSavedIds] = useState<string[]>(() =>
-    readStored('ebazar_saved_v1', ['eb-101', 'eb-103'])
+    readStored('ebazar_saved_v1', ['gh-101', 'gh-102'])
   );
   const [chats, setChats] = useState<ChatThread[]>(() =>
-    readStored('gothichub_chats_v1', INITIAL_CHATS)
+    isSupabaseConfigured ? [] : readStored('gothichub_chats_v1', INITIAL_CHATS)
   );
   const [orders, setOrders] = useState<OrderRecord[]>(() =>
-    readStored('gothichub_orders_v1', INITIAL_ORDERS)
+    isSupabaseConfigured ? [] : readStored('gothichub_orders_v1', INITIAL_ORDERS)
   );
   const [notifications, setNotifications] = useState<NotificationItem[]>(
     INITIAL_NOTIFICATIONS
@@ -104,6 +104,7 @@ export default function App() {
   const [trustModalOpen, setTrustModalOpen] = useState(false);
   const [cartToast, setCartToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const adminSyncedRef = useRef(false);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -129,14 +130,14 @@ export default function App() {
     if (!isSupabaseConfigured) return;
     let cancelled = false;
     fetchPublicListings().then((remote) => {
-      if (!cancelled && remote && remote.length > 0) {
+      if (!cancelled && remote !== null && !adminSyncedRef.current) {
         setListings(remote);
       }
     });
     fetchBuyerChatsDb().then((remoteChats) => {
-      if (!cancelled && remoteChats && remoteChats.length > 0) {
+      if (!cancelled && remoteChats !== null) {
         setChats(remoteChats);
-        setActiveThreadId(remoteChats[0].id);
+        setActiveThreadId(remoteChats[0]?.id ?? null);
       }
     });
     return () => {
@@ -636,6 +637,7 @@ export default function App() {
                 });
               }}
               onSyncAdminData={(data) => {
+                adminSyncedRef.current = true;
                 setListings(data.listings);
                 setPendingAds(data.pendingAds);
                 setOrders(data.orders);
