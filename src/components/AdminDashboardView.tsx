@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Banknote,
   Check,
@@ -19,6 +19,13 @@ import {
 } from 'lucide-react';
 import type { CategoryId, Listing, OrderRecord, PendingAd, ProductCondition } from '../types';
 import { buildWhatsAppLink, CATEGORIES, formatPkr } from '../data/marketplaceData';
+import {
+  fetchAdminData,
+  getAdminSession,
+  isSupabaseConfigured,
+  signInAdmin,
+  signOutAdmin,
+} from '../lib/supabase';
 import { ProductArtwork } from './Artwork';
 
 const ADMIN_PIN = '1234';
@@ -38,6 +45,11 @@ interface AdminDashboardViewProps {
     updates: Partial<Pick<Listing, 'title' | 'pricePkr' | 'costPricePkr'>>
   ) => void;
   onDeleteLiveAd: (listingId: string) => void;
+  onSyncAdminData?: (data: {
+    listings: Listing[];
+    pendingAds: PendingAd[];
+    orders: OrderRecord[];
+  }) => void;
 }
 
 const CATEGORY_ARTWORK_FALLBACK: Record<CategoryId, string> = {
@@ -65,16 +77,33 @@ export function AdminDashboardView({
   onToggleStatus,
   onUpdateLiveListing,
   onDeleteLiveAd,
+  onSyncAdminData,
 }: AdminDashboardViewProps) {
   const [unlocked, setUnlocked] = useState<boolean>(() => {
+    if (isSupabaseConfigured) return false;
     try {
       return sessionStorage.getItem('gothichub_admin_unlocked') === '1';
     } catch {
       return false;
     }
   });
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState('');
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    getAdminSession().then((session) => {
+      if (session) {
+        setUnlocked(true);
+        fetchAdminData().then((data) => {
+          if (data && onSyncAdminData) onSyncAdminData(data);
+        });
+      }
+    });
+  }, []);
 
   const [activeSubTab, setActiveSubTab] = useState<'orders' | 'pending' | 'manage'>('orders');
   const [showNewAdForm, setShowNewAdForm] = useState(false);
@@ -96,8 +125,25 @@ export function AdminDashboardView({
   const [description, setDescription] = useState('');
   const [featured, setFeatured] = useState(true);
 
-  const handleUnlock = (e: React.FormEvent) => {
+  const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSupabaseConfigured) {
+      setAuthLoading(true);
+      setPinError('');
+      const { error } = await signInAdmin(authEmail.trim(), authPassword);
+      setAuthLoading(false);
+      if (error) {
+        setPinError(error);
+        return;
+      }
+      setUnlocked(true);
+      const data = await fetchAdminData();
+      if (data && onSyncAdminData) {
+        onSyncAdminData(data);
+      }
+      return;
+    }
+
     if (pinInput.trim() === ADMIN_PIN) {
       setUnlocked(true);
       setPinError('');
@@ -114,6 +160,10 @@ export function AdminDashboardView({
 
   const handleLock = () => {
     setUnlocked(false);
+    if (isSupabaseConfigured) {
+      void signOutAdmin();
+      return;
+    }
     try {
       sessionStorage.removeItem('gothichub_admin_unlocked');
     } catch {
@@ -136,29 +186,62 @@ export function AdminDashboardView({
               Gothic Hub Admin
             </h1>
             <p className="text-xs text-[#6F4E52] mt-1">
-              Enter your Admin PIN to manage orders, markup pricing, and listings.
+              {isSupabaseConfigured
+                ? 'Sign in with your Supabase Admin account to manage orders & listings.'
+                : 'Enter your Admin PIN to manage orders, markup pricing, and listings.'}
             </p>
           </div>
-          <div>
-            <input
-              type="password"
-              inputMode="numeric"
-              value={pinInput}
-              onChange={(e) => {
-                setPinInput(e.target.value);
-                setPinError('');
-              }}
-              placeholder="Enter PIN (default: 1234)"
-              aria-label="Admin PIN"
-              className="w-full h-11 px-4 rounded-xl bg-[#FAF3EB] border border-[#4A0E17]/20 text-center text-sm font-semibold tracking-widest text-[#2D090E] focus:outline-none focus:ring-2 focus:ring-[#4A0E17]/30"
-            />
-            {pinError && <p className="text-xs text-red-700 font-medium mt-2">{pinError}</p>}
-          </div>
+          {isSupabaseConfigured ? (
+            <div className="space-y-3 text-left">
+              <input
+                type="email"
+                required
+                value={authEmail}
+                onChange={(e) => {
+                  setAuthEmail(e.target.value);
+                  setPinError('');
+                }}
+                placeholder="Admin email"
+                aria-label="Admin email"
+                className="w-full h-11 px-4 rounded-xl bg-[#FAF3EB] border border-[#4A0E17]/20 text-sm text-[#2D090E] focus:outline-none focus:ring-2 focus:ring-[#4A0E17]/30"
+              />
+              <input
+                type="password"
+                required
+                value={authPassword}
+                onChange={(e) => {
+                  setAuthPassword(e.target.value);
+                  setPinError('');
+                }}
+                placeholder="Password"
+                aria-label="Admin password"
+                className="w-full h-11 px-4 rounded-xl bg-[#FAF3EB] border border-[#4A0E17]/20 text-sm text-[#2D090E] focus:outline-none focus:ring-2 focus:ring-[#4A0E17]/30"
+              />
+              {pinError && <p className="text-xs text-red-700 font-medium">{pinError}</p>}
+            </div>
+          ) : (
+            <div>
+              <input
+                type="password"
+                inputMode="numeric"
+                value={pinInput}
+                onChange={(e) => {
+                  setPinInput(e.target.value);
+                  setPinError('');
+                }}
+                placeholder="Enter PIN (default: 1234)"
+                aria-label="Admin PIN"
+                className="w-full h-11 px-4 rounded-xl bg-[#FAF3EB] border border-[#4A0E17]/20 text-center text-sm font-semibold tracking-widest text-[#2D090E] focus:outline-none focus:ring-2 focus:ring-[#4A0E17]/30"
+              />
+              {pinError && <p className="text-xs text-red-700 font-medium mt-2">{pinError}</p>}
+            </div>
+          )}
           <button
             type="submit"
-            className="w-full h-11 rounded-xl bg-[#4A0E17] hover:bg-[#5C141E] text-[#FAF3EB] text-sm font-bold transition-colors cursor-pointer"
+            disabled={authLoading}
+            className="w-full h-11 rounded-xl bg-[#4A0E17] hover:bg-[#5C141E] text-[#FAF3EB] text-sm font-bold transition-colors cursor-pointer disabled:opacity-60"
           >
-            Unlock Dashboard
+            {authLoading ? 'Signing in...' : isSupabaseConfigured ? 'Sign In' : 'Unlock Dashboard'}
           </button>
         </form>
       </div>

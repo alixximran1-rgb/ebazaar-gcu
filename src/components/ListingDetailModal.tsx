@@ -3,13 +3,19 @@ import {
   Check,
   Clock,
   Heart,
+  MessageCircle,
   MessageSquare,
   ShieldCheck,
   ShoppingCart,
   X,
 } from 'lucide-react';
 import type { Listing } from '../types';
-import { CATEGORIES, formatPkr } from '../data/marketplaceData';
+import {
+  ADMIN_WHATSAPP_NUMBER,
+  buildWhatsAppLink,
+  CATEGORIES,
+  formatPkr,
+} from '../data/marketplaceData';
 import { ProductArtwork } from './Artwork';
 
 interface ListingDetailModalProps {
@@ -169,6 +175,23 @@ export function ListingDetailModal({
                   )}
                 </button>
               </div>
+
+              {listing.status !== 'sold' && (
+                <a
+                  href={buildWhatsAppLink(
+                    ADMIN_WHATSAPP_NUMBER,
+                    `Assalam-o-Alaikum Gothic Hub! I want to order:\n- ${listing.title} (${formatPkr(
+                      listing.pricePkr
+                    )})`
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full h-11 rounded-xl bg-[#1F7A4C] hover:bg-[#18633D] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors shadow-xs"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>1-Tap Order on WhatsApp</span>
+                </a>
+              )}
 
               {cartQuantity > 0 && (
                 <button

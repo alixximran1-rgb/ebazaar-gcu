@@ -6,11 +6,13 @@ import {
   MapPin,
   PackageCheck,
   Plus,
+  Search,
   ShoppingBag,
   Trash2,
 } from 'lucide-react';
 import type { CartItem, Listing, OrderRecord, PendingAd } from '../types';
 import { formatPkr } from '../data/marketplaceData';
+import { isSupabaseConfigured, lookupOrderStatusDb } from '../lib/supabase';
 import { ProductArtwork } from './Artwork';
 import { ProductCard } from './ProductCard';
 
@@ -46,6 +48,53 @@ export function ProfileView({
   onGoToSell,
 }: ProfileViewProps) {
   const [section, setSection] = useState<'wishlist' | 'ads' | 'orders'>(initialSection);
+  const [lookupInput, setLookupInput] = useState('');
+  const [lookupResult, setLookupResult] = useState<{
+    orderNumber: string;
+    status: string;
+    totalPkr: number;
+    paymentMethod: string;
+  } | null>(null);
+  const [lookupError, setLookupError] = useState('');
+  const [lookupLoading, setLookupLoading] = useState(false);
+
+  const handleOrderLookup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = lookupInput.trim();
+    if (!q) return;
+    setLookupError('');
+    setLookupResult(null);
+
+    const localMatch = orders.find(
+      (o) => o.orderNumber.toLowerCase() === q.toLowerCase()
+    );
+    if (localMatch) {
+      setLookupResult({
+        orderNumber: localMatch.orderNumber,
+        status: localMatch.status,
+        totalPkr: localMatch.totalPkr,
+        paymentMethod: localMatch.paymentMethod,
+      });
+      return;
+    }
+
+    if (isSupabaseConfigured) {
+      setLookupLoading(true);
+      const remote = await lookupOrderStatusDb(q);
+      setLookupLoading(false);
+      if (remote) {
+        setLookupResult({
+          orderNumber: remote.orderNumber,
+          status: remote.status,
+          totalPkr: remote.totalPkr,
+          paymentMethod: remote.paymentMethod,
+        });
+        return;
+      }
+    }
+
+    setLookupError('Order not found. Check your #GH-XXXXX order number.');
+  };
 
   const savedListings = listings.filter((item) => savedIds.includes(item.id));
   const myAds = listings.filter((item) => item.isUserOwned);
@@ -312,9 +361,51 @@ export function ProfileView({
         </div>
       )}
 
-      {/* Section 3: Campus Orders */}
+      {/* Section 3: Orders & Order # Lookup */}
       {section === 'orders' && (
-        <div className="space-y-3">
+        <div className="space-y-4">
+          <form
+            onSubmit={handleOrderLookup}
+            className="rounded-2xl bg-[#EFE0CE]/65 border border-[#4A0E17]/12 p-4 flex flex-col sm:flex-row sm:items-center gap-2.5"
+          >
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-[#6F4E52] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={lookupInput}
+                onChange={(e) => setLookupInput(e.target.value)}
+                placeholder="Track any order by #GH-XXXXX..."
+                className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-[#4A0E17]/15 text-xs md:text-sm text-[#2D090E] focus:outline-none focus:ring-2 focus:ring-[#4A0E17]/25"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={lookupLoading}
+              className="h-10 px-4 rounded-xl bg-[#4A0E17] hover:bg-[#5C141E] text-[#FAF3EB] text-xs font-bold shrink-0 cursor-pointer disabled:opacity-60"
+            >
+              {lookupLoading ? 'Checking...' : 'Track Order'}
+            </button>
+          </form>
+
+          {lookupResult && (
+            <div className="rounded-2xl bg-white border border-[#4A0E17]/15 p-4 flex items-center justify-between gap-3 text-xs">
+              <div>
+                <span className="font-bold text-[#4A0E17] tabular-nums">{lookupResult.orderNumber}</span>
+                <p className="text-[#6F4E52] mt-0.5">
+                  Total: <strong className="text-[#2D090E]">{formatPkr(lookupResult.totalPkr)}</strong> ·{' '}
+                  {lookupResult.paymentMethod}
+                </p>
+              </div>
+              <span className="px-3 py-1 rounded-full bg-[#EFE0CE] text-[#4A0E17] font-bold">
+                {lookupResult.status}
+              </span>
+            </div>
+          )}
+
+          {lookupError && (
+            <p className="text-xs text-red-700 font-medium px-1">{lookupError}</p>
+          )}
+
           {orders.length === 0 ? (
             <div className="rounded-2xl bg-[#EFE0CE]/55 border border-[#4A0E17]/12 p-10 text-center max-w-md mx-auto">
               <PackageCheck className="w-8 h-8 text-[#4A0E17] mx-auto mb-2" />

@@ -16,6 +16,17 @@ import {
   INITIAL_ORDERS,
   INITIAL_PENDING_ADS,
 } from './data/marketplaceData';
+import {
+  createListingDb,
+  deleteListingDb,
+  deletePendingAdDb,
+  fetchPublicListings,
+  insertOrderDb,
+  insertPendingAdDb,
+  isSupabaseConfigured,
+  updateListingDb,
+  updateOrderStatusDb,
+} from './lib/supabase';
 import { Header } from './components/Header';
 import { BottomNav } from './components/BottomNav';
 import { Footer } from './components/Footer';
@@ -50,7 +61,7 @@ export default function App() {
   );
 
   const [listings, setListings] = useState<Listing[]>(() =>
-    readStored('gothichub_listings_v1', INITIAL_LISTINGS)
+    readStored('gothichub_listings_v2', INITIAL_LISTINGS)
   );
   const [pendingAds, setPendingAds] = useState<PendingAd[]>(() =>
     readStored('ebazar_pending_ads_v1', INITIAL_PENDING_ADS)
@@ -100,11 +111,24 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('gothichub_listings_v1', JSON.stringify(listings));
+      localStorage.setItem('gothichub_listings_v2', JSON.stringify(listings));
     } catch {
       // Ignore storage quota errors
     }
   }, [listings]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    let cancelled = false;
+    fetchPublicListings().then((remote) => {
+      if (!cancelled && remote && remote.length > 0) {
+        setListings(remote);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -218,10 +242,12 @@ export default function App() {
   const handlePlaceOrder = (order: OrderRecord) => {
     setOrders((prev) => [order, ...prev]);
     setCartItems([]);
+    void insertOrderDb(order);
   };
 
   const handleSubmitPendingAd = (ad: PendingAd) => {
     setPendingAds((prev) => [ad, ...prev]);
+    void insertPendingAdDb(ad);
   };
 
   const handleApprovePendingAd = (adId: string, finalPricePkr?: number) => {
@@ -263,28 +289,45 @@ export default function App() {
 
     setListings((prev) => [approvedListing, ...prev]);
     setPendingAds((prev) => prev.filter((ad) => ad.id !== adId));
+    void (async () => {
+      const created = await createListingDb(approvedListing);
+      if (created) {
+        setListings((prev) =>
+          prev.map((item) => (item.id === approvedListing.id ? created : item))
+        );
+      }
+      await deletePendingAdDb(adId);
+    })();
   };
 
   const handleRejectPendingAd = (adId: string) => {
     setPendingAds((prev) => prev.filter((ad) => ad.id !== adId));
+    void deletePendingAdDb(adId);
   };
 
   const handleToggleFeatured = (listingId: string) => {
+    const target = listings.find((l) => l.id === listingId);
     setListings((prev) =>
       prev.map((item) =>
         item.id === listingId ? { ...item, featured: !item.featured } : item
       )
     );
+    if (target) {
+      void updateListingDb(listingId, { featured: !target.featured });
+    }
   };
 
   const handleToggleListingStatus = (listingId: string) => {
+    const target = listings.find((l) => l.id === listingId);
+    const nextStatus = target?.status === 'active' ? 'sold' : 'active';
     setListings((prev) =>
       prev.map((item) =>
-        item.id === listingId
-          ? { ...item, status: item.status === 'active' ? 'sold' : 'active' }
-          : item
+        item.id === listingId ? { ...item, status: nextStatus } : item
       )
     );
+    if (target) {
+      void updateListingDb(listingId, { status: nextStatus });
+    }
   };
 
   const handleUpdateLiveListing = (
@@ -294,12 +337,18 @@ export default function App() {
     setListings((prev) =>
       prev.map((item) => (item.id === listingId ? { ...item, ...updates } : item))
     );
+    void updateListingDb(listingId, {
+      title: updates.title,
+      pricePkr: updates.pricePkr,
+      costPricePkr: updates.costPricePkr ?? null,
+    });
   };
 
   const handleDeleteListing = (listingId: string) => {
     setListings((prev) => prev.filter((item) => item.id !== listingId));
     setSavedIds((prev) => prev.filter((id) => id !== listingId));
     setCartItems((prev) => prev.filter((item) => item.listing.id !== listingId));
+    void deleteListingDb(listingId);
   };
 
   const handleSelectThread = (threadId: string) => {
@@ -407,6 +456,7 @@ export default function App() {
     setOrders((prev) =>
       prev.map((order) => (order.id === orderId ? { ...order, status } : order))
     );
+    void updateOrderStatusDb(orderId, status);
   };
 
   const handleMarkAllNotificationsRead = () => {
@@ -533,7 +583,21 @@ export default function App() {
             onUpdateOrderStatus={handleUpdateOrderStatus}
             onApprovePendingAd={handleApprovePendingAd}
             onRejectPendingAd={handleRejectPendingAd}
-            onCreateDirectAd={(newListing) => setListings((prev) => [newListing, ...prev])}
+            onCreateDirectAd={(newListing) => {
+              setListings((prev) => [newListing, ...prev]);
+              void createListingDb(newListing).then((created) => {
+                if (created) {
+                  setListings((prev) =>
+                    prev.map((item) => (item.id === newListing.id ? created : item))
+                  );
+                }
+              });
+            }}
+            onSyncAdminData={(data) => {
+              setListings(data.listings);
+              setPendingAds(data.pendingAds);
+              setOrders(data.orders);
+            }}
             onToggleFeatured={handleToggleFeatured}
             onToggleStatus={handleToggleListingStatus}
             onUpdateLiveListing={handleUpdateLiveListing}
