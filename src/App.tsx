@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import type {
   CartItem,
   CategoryId,
@@ -39,7 +39,11 @@ import { SellView } from './components/SellView';
 import { ChatView } from './components/ChatView';
 import { ProfileView } from './components/ProfileView';
 import { AboutView } from './components/AboutView';
-import { AdminDashboardView } from './components/AdminDashboardView';
+const AdminDashboardView = React.lazy(() =>
+  import('./components/AdminDashboardView').then((m) => ({
+    default: m.AdminDashboardView,
+  }))
+);
 import { ListingDetailModal } from './components/ListingDetailModal';
 import { CartDrawer } from './components/CartDrawer';
 import { TrustModal } from './components/TrustModal';
@@ -607,60 +611,68 @@ export default function App() {
         {activeTab === 'about' && <AboutView onNavigate={handleNavigate} />}
 
         {activeTab === 'admin' && (
-          <AdminDashboardView
-            orders={orders}
-            pendingAds={pendingAds}
-            liveListings={listings}
-            onUpdateOrderStatus={handleUpdateOrderStatus}
-            onApprovePendingAd={handleApprovePendingAd}
-            onRejectPendingAd={handleRejectPendingAd}
-            onCreateDirectAd={(newListing) => {
-              setListings((prev) => [newListing, ...prev]);
-              void createListingDb(newListing).then((created) => {
-                if (created) {
-                  setListings((prev) =>
-                    prev.map((item) => (item.id === newListing.id ? created : item))
-                  );
-                }
-              });
-            }}
-            onSyncAdminData={(data) => {
-              setListings(data.listings);
-              setPendingAds(data.pendingAds);
-              setOrders(data.orders);
-              setAdminChats(data.chats);
-            }}
-            adminChats={adminChats}
-            onAdminReplyChat={(threadId, replyText) => {
-              const now = new Date().toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit',
-              });
-              setAdminChats((prev) =>
-                prev.map((t) =>
-                  t.id === threadId
-                    ? {
-                        ...t,
-                        messages: [
-                          ...t.messages,
-                          {
-                            id: `adm-msg-${Date.now()}`,
-                            sender: 'seller',
-                            text: replyText,
-                            timestamp: now,
-                          },
-                        ],
-                      }
-                    : t
-                )
-              );
-              void insertChatMessageDb(threadId, 'seller', replyText);
-            }}
-            onToggleFeatured={handleToggleFeatured}
-            onToggleStatus={handleToggleListingStatus}
-            onUpdateLiveListing={handleUpdateLiveListing}
-            onDeleteLiveAd={handleDeleteListing}
-          />
+          <Suspense
+            fallback={
+              <div className="max-w-7xl mx-auto px-4 py-16 text-center text-sm text-[#6F4E52]">
+                Loading Admin Dashboard...
+              </div>
+            }
+          >
+            <AdminDashboardView
+              orders={orders}
+              pendingAds={pendingAds}
+              liveListings={listings}
+              onUpdateOrderStatus={handleUpdateOrderStatus}
+              onApprovePendingAd={handleApprovePendingAd}
+              onRejectPendingAd={handleRejectPendingAd}
+              onCreateDirectAd={(newListing) => {
+                setListings((prev) => [newListing, ...prev]);
+                void createListingDb(newListing).then((created) => {
+                  if (created) {
+                    setListings((prev) =>
+                      prev.map((item) => (item.id === newListing.id ? created : item))
+                    );
+                  }
+                });
+              }}
+              onSyncAdminData={(data) => {
+                setListings(data.listings);
+                setPendingAds(data.pendingAds);
+                setOrders(data.orders);
+                setAdminChats(data.chats);
+              }}
+              adminChats={adminChats}
+              onAdminReplyChat={(threadId, replyText) => {
+                const now = new Date().toLocaleTimeString([], {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                });
+                setAdminChats((prev) =>
+                  prev.map((t) =>
+                    t.id === threadId
+                      ? {
+                          ...t,
+                          messages: [
+                            ...t.messages,
+                            {
+                              id: `adm-msg-${Date.now()}`,
+                              sender: 'seller',
+                              text: replyText,
+                              timestamp: now,
+                            },
+                          ],
+                        }
+                      : t
+                  )
+                );
+                void insertChatMessageDb(threadId, 'seller', replyText);
+              }}
+              onToggleFeatured={handleToggleFeatured}
+              onToggleStatus={handleToggleListingStatus}
+              onUpdateLiveListing={handleUpdateLiveListing}
+              onDeleteLiveAd={handleDeleteListing}
+            />
+          </Suspense>
         )}
       </main>
 

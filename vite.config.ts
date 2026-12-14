@@ -6,7 +6,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    base: '/ebazaar-gcu/',
+    base: process.env.GITHUB_ACTIONS ? '/ebazaar-gcu/' : '/',
     plugins: [
       react(),
       tailwindcss(),
