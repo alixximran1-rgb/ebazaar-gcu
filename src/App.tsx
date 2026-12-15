@@ -9,6 +9,7 @@ import type {
   OrderRecord,
   PendingAd,
   TabId,
+  UserProfile,
 } from './types';
 import {
   INITIAL_CHATS,
@@ -24,6 +25,9 @@ import {
   deletePendingAdDb,
   fetchBuyerChatsDb,
   fetchPublicListings,
+  fetchUserOrdersDb,
+  fetchUserProfileDb,
+  getUserSession,
   insertChatMessageDb,
   insertOrderDb,
   insertPendingAdDb,
@@ -31,6 +35,7 @@ import {
   supabase,
   updateListingDb,
   updateOrderStatusDb,
+  upsertUserProfileDb,
 } from './lib/supabase';
 import { Header } from './components/Header';
 import { BottomNav } from './components/BottomNav';
@@ -102,6 +107,7 @@ export default function App() {
   );
 
   const [adminChats, setAdminChats] = useState<ChatThread[]>([]);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [detailListing, setDetailListing] = useState<Listing | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [trustModalOpen, setTrustModalOpen] = useState(false);
@@ -148,6 +154,22 @@ export default function App() {
       if (!cancelled && remoteChats !== null) {
         setChats(remoteChats);
         setActiveThreadId(remoteChats[0]?.id ?? null);
+      }
+    });
+
+    getUserSession().then(async (session) => {
+      if (cancelled || !session?.user) return;
+      const profile = await fetchUserProfileDb(
+        session.user.id,
+        session.user.email ?? ''
+      );
+      if (cancelled) return;
+      setUserProfile(profile);
+      if (profile.savedIds.length > 0) setSavedIds(profile.savedIds);
+      if (profile.cartItems.length > 0) setCartItems(profile.cartItems);
+      const userOrders = await fetchUserOrdersDb(session.user.id);
+      if (!cancelled && userOrders && !adminSyncedRef.current) {
+        setOrders(userOrders);
       }
     });
 
@@ -215,6 +237,15 @@ export default function App() {
     }
   }, [orders]);
 
+  useEffect(() => {
+    if (!isSupabaseConfigured || !userProfile) return;
+    const updated: UserProfile = {
+      ...userProfile,
+      savedIds,
+      cartItems,
+    };
+    void upsertUserProfileDb(updated);
+  }, [savedIds, cartItems, userProfile?.userId]);
   const unreadChatCount = chats.reduce((sum, thread) => sum + thread.unreadCount, 0);
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -322,7 +353,8 @@ export default function App() {
       postedAt: 'Just now',
       description: target.description,
       artworkKey: target.artworkKey,
-      customImageUrl: target.customImageUrl,
+      customImageUrl: target.customImageUrl ?? target.imageUrls?.[0],
+      imageUrls: target.imageUrls,
       featured: false,
       status: 'active',
       isUserOwned: true,
@@ -667,6 +699,19 @@ export default function App() {
             savedIds={savedIds}
             cartItems={cartItems}
             orders={orders}
+            userProfile={userProfile}
+            onUserAuthChange={(profile) => {
+              setUserProfile(profile);
+              if (profile) {
+                if (profile.savedIds.length > 0) setSavedIds(profile.savedIds);
+                if (profile.cartItems.length > 0) setCartItems(profile.cartItems);
+                void fetchUserOrdersDb(profile.userId).then((userOrders) => {
+                  if (userOrders) setOrders(userOrders);
+                });
+              } else {
+                setOrders([]);
+              }
+            }}
             initialSection={profileSection}
             onToggleSave={handleToggleSave}
             onSelectListing={setDetailListing}

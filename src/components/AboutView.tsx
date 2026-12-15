@@ -157,6 +157,41 @@ export function AboutView({ onNavigate }: AboutViewProps) {
           </p>
         </div>
       </section>
+      {/* Why We Started & Leadership Team */}
+      <section className="rounded-3xl bg-white/95 border border-[#4A0E17]/12 p-6 md:p-8 space-y-6 shadow-xs">
+        <div className="space-y-2">
+          <h2 className="font-display text-xl md:text-2xl font-bold text-[#2D090E]">
+            Why We Started Gothic Hub
+          </h2>
+          <p className="text-xs md:text-sm text-[#4D2E32] leading-relaxed">
+            Gothic Hub started with a simple goal on campus: students at GCU Lahore needed a
+            reliable, affordable way to buy everyday tech, accessories, and essentials without
+            overpaying or worrying about unreliable online sellers. What began as a small
+            student-led initiative quickly grew into a curated storefront serving both campus
+            students and buyers across Pakistan.
+          </p>
+        </div>
+
+        <div className="pt-4 border-t border-[#EFE0CE] space-y-3">
+          <h3 className="font-display text-lg font-bold text-[#4A0E17]">Our Team</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {[
+              { name: 'Ali Imran Naqvi', role: 'Head Development' },
+              { name: 'Hammad Rashid', role: 'Head Finance' },
+              { name: 'Syed Rohan Mehdi', role: 'Head Marketing' },
+              { name: 'Faizan Mughal', role: 'Head Logistics and Support' },
+            ].map((member) => (
+              <div
+                key={member.name}
+                className="rounded-2xl bg-[#FAF3EB] border border-[#4A0E17]/12 p-4 space-y-1"
+              >
+                <p className="text-sm font-bold text-[#2D090E]">{member.name}</p>
+                <p className="text-xs font-semibold text-[#4A0E17]">{member.role}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

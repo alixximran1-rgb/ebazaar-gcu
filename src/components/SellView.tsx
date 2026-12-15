@@ -6,6 +6,7 @@ import {
   MessageCircle,
   Tag,
   Upload,
+  X,
 } from 'lucide-react';
 import type { CategoryId, PendingAd, ProductCondition } from '../types';
 import {
@@ -46,29 +47,39 @@ export function SellView({ onSubmitPendingAd, onBrowseMarketplace }: SellViewPro
   const [sellerName, setSellerName] = useState('');
   const [department, setDepartment] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
-  const [customImageUrl, setCustomImageUrl] = useState<string | undefined>(undefined);
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [submittedAd, setSubmittedAd] = useState<PendingAd | null>(null);
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files ?? []).slice(0, 5 - imageUrls.length);
+    if (files.length === 0) return;
+
+    const nextUrls: string[] = [];
     if (isSupabaseConfigured) {
       setUploadingPhoto(true);
-      const publicUrl = await uploadProductImage(file);
+      for (const file of files) {
+        const publicUrl = await uploadProductImage(file);
+        if (publicUrl) nextUrls.push(publicUrl);
+      }
       setUploadingPhoto(false);
-      if (publicUrl) {
-        setCustomImageUrl(publicUrl);
-        return;
+    } else {
+      for (const file of files) {
+        const dataUrl = await new Promise<string | null>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () =>
+            resolve(typeof reader.result === 'string' ? reader.result : null);
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(file);
+        });
+        if (dataUrl) nextUrls.push(dataUrl);
       }
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setCustomImageUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+
+    if (nextUrls.length > 0) {
+      setImageUrls((prev) => [...prev, ...nextUrls].slice(0, 5));
+    }
+    e.target.value = '';
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -95,7 +106,8 @@ export function SellView({ onSubmitPendingAd, onBrowseMarketplace }: SellViewPro
         description.trim() ||
         `${title.trim()} in ${condition.toLowerCase()} condition. Available for campus inspection.`,
       artworkKey: CATEGORY_ARTWORK_FALLBACK[category],
-      customImageUrl,
+      customImageUrl: imageUrls[0],
+      imageUrls,
       sellerName: sellerName.trim(),
       department: department.trim(),
       whatsapp: whatsapp.trim(),
@@ -107,7 +119,7 @@ export function SellView({ onSubmitPendingAd, onBrowseMarketplace }: SellViewPro
     setTitle('');
     setPrice('');
     setDescription('');
-    setCustomImageUrl(undefined);
+    setImageUrls([]);
   };
 
   const previewPrice = Number(price) > 0 ? Number(price) : 25000;
@@ -344,23 +356,60 @@ export function SellView({ onSubmitPendingAd, onBrowseMarketplace }: SellViewPro
             />
           </div>
 
-          {/* Photo upload */}
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-            <label className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#EFE0CE] hover:bg-[#E5D0B9] border border-[#4A0E17]/12 text-[#4A0E17] text-xs font-semibold cursor-pointer transition-colors">
-              <Upload className="w-4 h-4" />
-              <span>{customImageUrl ? 'Change Photo' : 'Upload Photo (Optional)'}</span>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handlePhotoUpload}
-                className="sr-only"
-              />
-            </label>
+          {/* Multi-photo upload */}
+          <div className="space-y-2.5 pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <label className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#EFE0CE] hover:bg-[#E5D0B9] border border-[#4A0E17]/12 text-[#4A0E17] text-xs font-semibold cursor-pointer transition-colors">
+                <Upload className="w-4 h-4" />
+                <span>
+                  {uploadingPhoto
+                    ? 'Uploading...'
+                    : imageUrls.length > 0
+                    ? `Add More Photos (${imageUrls.length}/5)`
+                    : 'Upload Photos (Up to 5)'}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  disabled={imageUrls.length >= 5 || uploadingPhoto}
+                  onChange={handlePhotoUpload}
+                  className="sr-only"
+                />
+              </label>
 
-            <span className="inline-flex items-center gap-1.5 text-[11px] text-[#6F4E52]">
-              <Clock className="w-3.5 h-3.5 text-[#4A0E17]" />
-              <span>Reviewed in Admin Queue before publishing</span>
-            </span>
+              <span className="inline-flex items-center gap-1.5 text-[11px] text-[#6F4E52]">
+                <ImagePlus className="w-3.5 h-3.5" />
+                <span>Select multiple images</span>
+              </span>
+            </div>
+
+            {imageUrls.length > 0 && (
+              <div className="flex flex-wrap gap-2.5">
+                {imageUrls.map((url, idx) => (
+                  <div
+                    key={`${url}-${idx}`}
+                    className="relative w-16 h-16 rounded-xl overflow-hidden border border-[#4A0E17]/15 bg-[#EFE0CE]"
+                  >
+                    <img
+                      src={url}
+                      alt={`Upload ${idx + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      aria-label={`Remove photo ${idx + 1}`}
+                      onClick={() =>
+                        setImageUrls((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-[#2D090E]/80 text-white flex items-center justify-center cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <button
@@ -387,9 +436,9 @@ export function SellView({ onSubmitPendingAd, onBrowseMarketplace }: SellViewPro
                 <ProductArtwork
                   artworkKey={CATEGORY_ARTWORK_FALLBACK[category]}
                   title={title || 'Item Preview'}
-                  customImageUrl={customImageUrl}
+                  customImageUrl={imageUrls[0]}
                 />
-                {!customImageUrl && (
+                {imageUrls.length === 0 && (
                   <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/45 text-white text-[10px]">
                     <ImagePlus className="w-3 h-3" />
                     <span>Photo Preview</span>

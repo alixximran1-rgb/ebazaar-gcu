@@ -51,6 +51,7 @@ export interface Listing {
   description: string;
   artworkKey: string;
   customImageUrl?: string;
+  imageUrls?: string[];
   featured: boolean;
   status: 'active' | 'sold';
   isUserOwned?: boolean;
@@ -68,6 +69,7 @@ export interface PendingAd {
   description: string;
   artworkKey: string;
   customImageUrl?: string;
+  imageUrls?: string[];
   sellerName: string;
   department: string;
   whatsapp: string;
@@ -127,6 +129,16 @@ export interface ChatThread {
   sellerVerified: boolean;
   unreadCount: number;
   messages: ChatMessage[];
+}
+
+export interface UserProfile {
+  userId: string;
+  email: string;
+  fullName: string;
+  department?: string;
+  whatsapp?: string;
+  savedIds: string[];
+  cartItems: CartItem[];
 }
 
 export interface NotificationItem {

@@ -1,6 +1,7 @@
 import { createClient, type Session } from '@supabase/supabase-js';
 import type {
   CampusMeetupPoint,
+  CartItem,
   CategoryId,
   ChatMessage,
   ChatThread,
@@ -10,6 +11,7 @@ import type {
   PaymentMethod,
   PendingAd,
   ProductCondition,
+  UserProfile,
 } from '../types';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -30,6 +32,7 @@ interface DbListingRow {
   condition: string;
   description: string;
   image_url?: string | null;
+  image_urls?: string[] | null;
   artwork_key: string;
   featured: boolean;
   status: 'active' | 'sold';
@@ -45,6 +48,7 @@ interface DbPendingAdRow {
   condition: string;
   description: string;
   image_url?: string | null;
+  image_urls?: string[] | null;
   artwork_key: string;
   supplier_name: string;
   department?: string | null;
@@ -97,7 +101,8 @@ function mapListing(row: DbListingRow): Listing {
     postedAt: formatRelativeTime(row.created_at),
     description: row.description,
     artworkKey: row.artwork_key || 'airpods',
-    customImageUrl: row.image_url ?? undefined,
+    customImageUrl: row.image_url ?? row.image_urls?.[0] ?? undefined,
+    imageUrls: row.image_urls && row.image_urls.length > 0 ? row.image_urls : row.image_url ? [row.image_url] : [],
     featured: row.featured,
     status: row.status,
     specs: row.specs ?? [],
@@ -123,7 +128,8 @@ function mapPendingAd(row: DbPendingAdRow): PendingAd {
     condition: row.condition as ProductCondition,
     description: row.description,
     artworkKey: row.artwork_key || 'airpods',
-    customImageUrl: row.image_url ?? undefined,
+    customImageUrl: row.image_url ?? row.image_urls?.[0] ?? undefined,
+    imageUrls: row.image_urls && row.image_urls.length > 0 ? row.image_urls : row.image_url ? [row.image_url] : [],
     sellerName: row.supplier_name,
     department: row.department ?? 'Supplier',
     whatsapp: row.whatsapp,
@@ -157,7 +163,7 @@ export async function fetchPublicListings(): Promise<Listing[] | null> {
   if (!supabase) return null;
   const { data, error } = await supabase
     .from('listings')
-    .select('id,title,price_pkr,category,condition,description,image_url,artwork_key,featured,status,specs,created_at')
+    .select('id,title,price_pkr,category,condition,description,image_url,image_urls,artwork_key,featured,status,specs,created_at')
     .order('created_at', { ascending: false });
   if (error || !data) return null;
   return (data as DbListingRow[]).map(mapListing);
@@ -165,10 +171,13 @@ export async function fetchPublicListings(): Promise<Listing[] | null> {
 
 export async function insertOrderDb(order: OrderRecord): Promise<OrderRecord | null> {
   if (!supabase) return null;
+  const { data: sessionData } = await supabase.auth.getSession();
+  const userId = sessionData.session?.user?.id ?? null;
   const { data, error } = await supabase
     .from('orders')
     .insert({
       order_number: order.orderNumber,
+      user_id: userId,
       items: order.items,
       subtotal_pkr: order.subtotalPkr,
       delivery_zone: order.deliveryZone,
@@ -231,7 +240,8 @@ export async function insertPendingAdDb(ad: PendingAd): Promise<PendingAd | null
       category: ad.category,
       condition: ad.condition,
       description: ad.description,
-      image_url: ad.customImageUrl ?? null,
+      image_url: ad.customImageUrl ?? ad.imageUrls?.[0] ?? null,
+      image_urls: ad.imageUrls ?? (ad.customImageUrl ? [ad.customImageUrl] : []),
       artwork_key: ad.artworkKey,
       supplier_name: ad.sellerName,
       department: ad.department,
@@ -402,13 +412,137 @@ export async function uploadProductImage(file: File): Promise<string | null> {
 export async function getAdminSession(): Promise<Session | null> {
   if (!supabase) return null;
   const { data } = await supabase.auth.getSession();
-  return data.session;
+  const session = data.session;
+  if (!session || session.user.app_metadata?.role !== 'admin') return null;
+  return session;
 }
 
 export async function signInAdmin(email: string, password: string): Promise<{ error: string | null }> {
   if (!supabase) return { error: 'Supabase not configured' };
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  return { error: error ? error.message : null };
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) return { error: error.message };
+  if (data.user?.app_metadata?.role !== 'admin') {
+    await supabase.auth.signOut();
+    return { error: 'This account does not have Admin access.' };
+  }
+  return { error: null };
+}
+
+export async function getUserSession(): Promise<Session | null> {
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getSession();
+  return data.session;
+}
+
+export async function signUpUser(
+  email: string,
+  password: string,
+  fullName: string,
+  department: string,
+  whatsapp: string
+): Promise<{ user: UserProfile | null; error: string | null; needsEmailConfirm?: boolean }> {
+  if (!supabase) return { user: null, error: 'Supabase not configured' };
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { full_name: fullName, department, whatsapp } },
+  });
+  if (error) return { user: null, error: error.message };
+  if (!data.user) return { user: null, error: 'Could not create account.' };
+  if (!data.session) {
+    return { user: null, error: null, needsEmailConfirm: true };
+  }
+  const profile: UserProfile = {
+    userId: data.user.id,
+    email: data.user.email ?? email,
+    fullName,
+    department,
+    whatsapp,
+    savedIds: [],
+    cartItems: [],
+  };
+  await upsertUserProfileDb(profile);
+  return { user: profile, error: null };
+}
+
+export async function signInUser(
+  email: string,
+  password: string
+): Promise<{ user: UserProfile | null; error: string | null }> {
+  if (!supabase) return { user: null, error: 'Supabase not configured' };
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error || !data.user) return { user: null, error: error?.message ?? 'Sign in failed' };
+  const profile = await fetchUserProfileDb(data.user.id, data.user.email ?? email);
+  return { user: profile, error: null };
+}
+
+export async function signOutUser(): Promise<void> {
+  if (!supabase) return;
+  await supabase.auth.signOut();
+}
+
+export async function fetchUserProfileDb(userId: string, email: string): Promise<UserProfile> {
+  if (!supabase) {
+    return { userId, email, fullName: email.split('@')[0], savedIds: [], cartItems: [] };
+  }
+  const { data } = await supabase
+    .from('user_profiles')
+    .select('*')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (!data) {
+    return {
+      userId,
+      email,
+      fullName: email.split('@')[0],
+      savedIds: [],
+      cartItems: [],
+    };
+  }
+  const row = data as {
+    full_name: string;
+    department?: string | null;
+    whatsapp?: string | null;
+    saved_ids?: string[] | null;
+    cart_items?: CartItem[] | null;
+  };
+  return {
+    userId,
+    email,
+    fullName: row.full_name,
+    department: row.department ?? undefined,
+    whatsapp: row.whatsapp ?? undefined,
+    savedIds: row.saved_ids ?? [],
+    cartItems: row.cart_items ?? [],
+  };
+}
+
+export async function upsertUserProfileDb(profile: UserProfile): Promise<boolean> {
+  if (!supabase) return false;
+  const { error } = await supabase.from('user_profiles').upsert(
+    {
+      user_id: profile.userId,
+      full_name: profile.fullName,
+      department: profile.department ?? null,
+      whatsapp: profile.whatsapp ?? null,
+      saved_ids: profile.savedIds,
+      cart_items: profile.cartItems,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'user_id' }
+  );
+  return !error;
+}
+
+export async function fetchUserOrdersDb(userId: string): Promise<OrderRecord[] | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from('orders')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false });
+  if (error || !data) return null;
+  return (data as DbOrderRow[]).map(mapOrder);
 }
 
 export async function signOutAdmin(): Promise<void> {
@@ -472,7 +606,8 @@ export async function createListingDb(listing: Omit<Listing, 'id' | 'postedAt' |
       category: listing.category,
       condition: listing.condition,
       description: listing.description,
-      image_url: listing.customImageUrl ?? null,
+      image_url: listing.customImageUrl ?? listing.imageUrls?.[0] ?? null,
+      image_urls: listing.imageUrls ?? (listing.customImageUrl ? [listing.customImageUrl] : []),
       artwork_key: listing.artworkKey,
       featured: listing.featured,
       status: listing.status,

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Check,
   Clock,
@@ -39,7 +39,21 @@ export function ListingDetailModal({
   onAddToCart,
   onOpenCart,
 }: ListingDetailModalProps) {
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
+
+  useEffect(() => {
+    setActiveImageIdx(0);
+  }, [listing?.id]);
+
   if (!listing) return null;
+
+  const gallery =
+    listing.imageUrls && listing.imageUrls.length > 0
+      ? listing.imageUrls
+      : listing.customImageUrl
+      ? [listing.customImageUrl]
+      : [];
+  const activeCustomUrl = gallery[activeImageIdx] ?? listing.customImageUrl;
 
   const categoryLabel =
     CATEGORIES.find((c) => c.id === listing.category)?.label || 'Marketplace';
@@ -94,9 +108,32 @@ export function ListingDetailModal({
               <ProductArtwork
                 artworkKey={listing.artworkKey}
                 title={listing.title}
-                customImageUrl={listing.customImageUrl}
+                customImageUrl={activeCustomUrl}
               />
             </div>
+
+            {gallery.length > 1 && (
+              <div className="mt-2.5 flex items-center gap-2 overflow-x-auto pb-1">
+                {gallery.map((imgUrl, idx) => (
+                  <button
+                    key={`${imgUrl}-${idx}`}
+                    type="button"
+                    onClick={() => setActiveImageIdx(idx)}
+                    className={`w-14 h-12 rounded-lg overflow-hidden border-2 shrink-0 cursor-pointer transition-all ${
+                      activeImageIdx === idx
+                        ? 'border-[#4A0E17] scale-[1.03]'
+                        : 'border-transparent opacity-70 hover:opacity-100'
+                    }`}
+                  >
+                    <img
+                      src={imgUrl}
+                      alt={`${listing.title} view ${idx + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
 
             {/* Highlights */}
             {listing.specs && listing.specs.length > 0 && (

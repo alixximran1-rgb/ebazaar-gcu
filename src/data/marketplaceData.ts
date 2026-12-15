@@ -416,19 +416,18 @@ export const INITIAL_CHATS: ChatThread[] = [
 export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
   {
     id: 'n1',
-    title: 'Reply from Gothic Hub Support',
-    body: 'AirPods Pro 2nd Gen is in stock with Free GCU campus delivery.',
-    time: '5m ago',
-    read: false,
-    targetTab: 'chat',
+    title: 'Welcome to Gothic Hub',
+    body: 'Free delivery inside GCU Lahore & radius, Rs. 100 in Lahore, and Rs. 300 nationwide.',
+    time: 'Today',
+    read: true,
+    targetTab: 'about',
   },
   {
     id: 'n2',
-    title: 'Trending in Electronics',
-    body: 'MacBook Air M2 256GB is available with COD & Bank Transfer.',
-    time: '1h ago',
-    read: false,
+    title: 'COD & Bank Transfer Available',
+    body: 'Browse curated student tech & essentials with Cash on Delivery or Bank Transfer.',
+    time: 'Today',
+    read: true,
     targetTab: 'browse',
-    listingId: 'eb-103',
   },
 ];

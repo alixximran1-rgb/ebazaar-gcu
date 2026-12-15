@@ -3,16 +3,25 @@ import {
   BadgeCheck,
   Clock,
   Heart,
+  LogIn,
+  LogOut,
   MapPin,
   PackageCheck,
   Plus,
   Search,
   ShoppingBag,
   Trash2,
+  UserPlus,
 } from 'lucide-react';
-import type { CartItem, Listing, OrderRecord, PendingAd } from '../types';
+import type { CartItem, Listing, OrderRecord, PendingAd, UserProfile } from '../types';
 import { formatPkr } from '../data/marketplaceData';
-import { isSupabaseConfigured, lookupOrderStatusDb } from '../lib/supabase';
+import {
+  isSupabaseConfigured,
+  lookupOrderStatusDb,
+  signInUser,
+  signOutUser,
+  signUpUser,
+} from '../lib/supabase';
 import { ProductArtwork } from './Artwork';
 import { ProductCard } from './ProductCard';
 
@@ -22,6 +31,8 @@ interface ProfileViewProps {
   savedIds: string[];
   cartItems: CartItem[];
   orders: OrderRecord[];
+  userProfile: UserProfile | null;
+  onUserAuthChange: (profile: UserProfile | null) => void;
   initialSection?: 'wishlist' | 'ads' | 'orders';
   onToggleSave: (id: string) => void;
   onSelectListing: (listing: Listing) => void;
@@ -38,6 +49,8 @@ export function ProfileView({
   savedIds,
   cartItems,
   orders,
+  userProfile,
+  onUserAuthChange,
   initialSection = 'wishlist',
   onToggleSave,
   onSelectListing,
@@ -57,6 +70,63 @@ export function ProfileView({
   } | null>(null);
   const [lookupError, setLookupError] = useState('');
   const [lookupLoading, setLookupLoading] = useState(false);
+
+  const [authMode, setAuthMode] = useState<'closed' | 'signin' | 'signup'>('closed');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authName, setAuthName] = useState('');
+  const [authDept, setAuthDept] = useState('');
+  const [authWhatsapp, setAuthWhatsapp] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [authNotice, setAuthNotice] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+
+  const handleAuthSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    setAuthNotice('');
+    setAuthLoading(true);
+    if (authMode === 'signup') {
+      const res = await signUpUser(
+        authEmail.trim(),
+        authPassword,
+        authName.trim(),
+        authDept.trim(),
+        authWhatsapp.trim()
+      );
+      setAuthLoading(false);
+      if (res.error) {
+        setAuthError(res.error);
+        return;
+      }
+      if (res.needsEmailConfirm) {
+        setAuthNotice('Account created! Check your email to confirm, then sign in.');
+        setAuthMode('signin');
+        return;
+      }
+      if (res.user) {
+        onUserAuthChange(res.user);
+        setAuthMode('closed');
+      }
+      return;
+    }
+
+    const res = await signInUser(authEmail.trim(), authPassword);
+    setAuthLoading(false);
+    if (res.error) {
+      setAuthError(res.error);
+      return;
+    }
+    if (res.user) {
+      onUserAuthChange(res.user);
+      setAuthMode('closed');
+    }
+  };
+
+  const handleSignOut = async () => {
+    await signOutUser();
+    onUserAuthChange(null);
+  };
 
   const handleOrderLookup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,41 +172,165 @@ export function ProfileView({
   return (
     <div className="max-w-7xl mx-auto px-4 md:px-8 py-6 md:py-10 space-y-6">
       {/* Profile Header Card */}
-      <section className="rounded-2xl bg-[#4A0E17] text-[#FAF3EB] p-5 md:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5 shadow-md">
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-[#D4A359] text-[#2D090E] flex items-center justify-center font-display text-2xl font-bold shrink-0">
-            AI
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="font-display text-xl md:text-2xl font-bold">Ali Imran</h1>
-              <BadgeCheck className="w-5 h-5 text-[#D4A359]" />
+      <section className="rounded-2xl bg-[#4A0E17] text-[#FAF3EB] p-5 md:p-7 space-y-4 shadow-md">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-[#D4A359] text-[#2D090E] flex items-center justify-center font-display text-xl md:text-2xl font-bold shrink-0">
+              {userProfile
+                ? userProfile.fullName
+                    .split(' ')
+                    .map((p) => p[0])
+                    .join('')
+                    .slice(0, 2)
+                    .toUpperCase()
+                : 'GH'}
             </div>
-            <p className="text-xs md:text-sm text-[#E6D4C0] inline-flex items-center gap-1 mt-0.5">
-              <MapPin className="w-3.5 h-3.5 text-[#D4A359]" />
-              <span>Lahore Campus · Member since 2024</span>
-            </p>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="font-display text-xl md:text-2xl font-bold">
+                  {userProfile ? userProfile.fullName : 'Guest Shopper'}
+                </h1>
+                {userProfile && <BadgeCheck className="w-5 h-5 text-[#D4A359]" />}
+              </div>
+              <p className="text-xs md:text-sm text-[#E6D4C0] inline-flex items-center gap-1 mt-0.5">
+                <MapPin className="w-3.5 h-3.5 text-[#D4A359]" />
+                <span>
+                  {userProfile
+                    ? `${userProfile.department || userProfile.email} · Progress Synced`
+                    : 'Sign in to save your wishlist, cart & orders across devices'}
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 sm:gap-6 border-t sm:border-t-0 border-[#D4A359]/25 pt-3 sm:pt-0">
+            <div>
+              <p className="text-lg md:text-xl font-bold text-[#D4A359] tabular-nums">
+                {savedListings.length}
+              </p>
+              <p className="text-[11px] text-[#E6D4C0]">Saved</p>
+            </div>
+            <div>
+              <p className="text-lg md:text-xl font-bold text-[#D4A359] tabular-nums">
+                {myAds.length + pendingAds.length}
+              </p>
+              <p className="text-[11px] text-[#E6D4C0]">My Ads</p>
+            </div>
+            <div>
+              <p className="text-lg md:text-xl font-bold text-[#D4A359] tabular-nums">{orders.length}</p>
+              <p className="text-[11px] text-[#E6D4C0]">Orders</p>
+            </div>
+
+            {isSupabaseConfigured && (
+              userProfile ? (
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#5C141E] hover:bg-[#6E1A26] border border-[#D4A359]/30 text-xs font-semibold text-[#FAF3EB] cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5 text-[#D4A359]" />
+                  <span>Sign Out</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setAuthMode((m) => (m === 'closed' ? 'signin' : 'closed'))}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D4A359] hover:bg-[#C49144] text-[#2D090E] text-xs font-bold cursor-pointer"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>{authMode === 'closed' ? 'Sign In / Join' : 'Close'}</span>
+                </button>
+              )
+            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-5 sm:gap-7 border-t sm:border-t-0 border-[#D4A359]/25 pt-3 sm:pt-0">
-          <div>
-            <p className="text-lg md:text-xl font-bold text-[#D4A359] tabular-nums">
-              {savedListings.length}
-            </p>
-            <p className="text-[11px] text-[#E6D4C0]">Saved</p>
-          </div>
-          <div>
-            <p className="text-lg md:text-xl font-bold text-[#D4A359] tabular-nums">
-              {myAds.length + pendingAds.length}
-            </p>
-            <p className="text-[11px] text-[#E6D4C0]">My Ads</p>
-          </div>
-          <div>
-            <p className="text-lg md:text-xl font-bold text-[#D4A359] tabular-nums">{orders.length}</p>
-            <p className="text-[11px] text-[#E6D4C0]">Orders</p>
-          </div>
-        </div>
+        {authMode !== 'closed' && !userProfile && (
+          <form
+            onSubmit={handleAuthSubmit}
+            className="pt-4 border-t border-[#D4A359]/25 grid grid-cols-1 sm:grid-cols-2 gap-3"
+          >
+            {authMode === 'signup' && (
+              <>
+                <input
+                  type="text"
+                  required
+                  value={authName}
+                  onChange={(e) => setAuthName(e.target.value)}
+                  placeholder="Full Name"
+                  className="h-10 px-3.5 rounded-xl bg-[#FAF3EB] text-[#2D090E] text-xs md:text-sm"
+                />
+                <input
+                  type="text"
+                  value={authDept}
+                  onChange={(e) => setAuthDept(e.target.value)}
+                  placeholder="Department / City (e.g. BSCS GCU)"
+                  className="h-10 px-3.5 rounded-xl bg-[#FAF3EB] text-[#2D090E] text-xs md:text-sm"
+                />
+                <input
+                  type="tel"
+                  value={authWhatsapp}
+                  onChange={(e) => setAuthWhatsapp(e.target.value)}
+                  placeholder="WhatsApp (e.g. 03001234567)"
+                  className="h-10 px-3.5 rounded-xl bg-[#FAF3EB] text-[#2D090E] text-xs md:text-sm"
+                />
+              </>
+            )}
+            <input
+              type="email"
+              required
+              value={authEmail}
+              onChange={(e) => setAuthEmail(e.target.value)}
+              placeholder="Email address"
+              className="h-10 px-3.5 rounded-xl bg-[#FAF3EB] text-[#2D090E] text-xs md:text-sm"
+            />
+            <input
+              type="password"
+              required
+              minLength={6}
+              value={authPassword}
+              onChange={(e) => setAuthPassword(e.target.value)}
+              placeholder="Password (min 6 chars)"
+              className="h-10 px-3.5 rounded-xl bg-[#FAF3EB] text-[#2D090E] text-xs md:text-sm"
+            />
+            <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <button
+                  type="submit"
+                  disabled={authLoading}
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#D4A359] hover:bg-[#C49144] text-[#2D090E] text-xs font-bold cursor-pointer disabled:opacity-60"
+                >
+                  {authMode === 'signup' ? (
+                    <UserPlus className="w-3.5 h-3.5" />
+                  ) : (
+                    <LogIn className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {authLoading
+                      ? 'Please wait...'
+                      : authMode === 'signup'
+                      ? 'Create Account'
+                      : 'Sign In'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthError('');
+                    setAuthMode((m) => (m === 'signin' ? 'signup' : 'signin'));
+                  }}
+                  className="text-xs text-[#D4A359] hover:underline cursor-pointer"
+                >
+                  {authMode === 'signin'
+                    ? 'New here? Create an account'
+                    : 'Already have an account? Sign In'}
+                </button>
+              </div>
+              {authError && <p className="text-xs text-red-300 font-medium">{authError}</p>}
+              {authNotice && <p className="text-xs text-[#D4A359] font-medium">{authNotice}</p>}
+            </div>
+          </form>
+        )}
       </section>
 
       {/* Segmented Switcher */}
