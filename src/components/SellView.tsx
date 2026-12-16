@@ -49,6 +49,8 @@ export function SellView({ onSubmitPendingAd, onBrowseMarketplace }: SellViewPro
   const [whatsapp, setWhatsapp] = useState('');
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [hasClothingSizes, setHasClothingSizes] = useState(false);
+  const [selectedSize, setSelectedSize] = useState<'Small' | 'Medium' | 'Large' | 'Extra Large'>('Medium');
   const [submittedAd, setSubmittedAd] = useState<PendingAd | null>(null);
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -96,15 +98,20 @@ export function SellView({ onSubmitPendingAd, onBrowseMarketplace }: SellViewPro
       return;
     }
 
+    const baseDescription =
+      description.trim() ||
+      `${title.trim()} in ${condition.toLowerCase()} condition. Available for campus inspection.`;
+    const finalDescription = hasClothingSizes
+      ? `${baseDescription}\nSize: ${selectedSize}`
+      : baseDescription;
+
     const pendingAd: PendingAd = {
       id: `pend-${Date.now()}`,
       title: title.trim(),
       pricePkr: Math.round(numericPrice),
       category,
       condition,
-      description:
-        description.trim() ||
-        `${title.trim()} in ${condition.toLowerCase()} condition. Available for campus inspection.`,
+      description: finalDescription,
       artworkKey: CATEGORY_ARTWORK_FALLBACK[category],
       customImageUrl: imageUrls[0],
       imageUrls,
@@ -120,6 +127,8 @@ export function SellView({ onSubmitPendingAd, onBrowseMarketplace }: SellViewPro
     setPrice('');
     setDescription('');
     setImageUrls([]);
+    setHasClothingSizes(false);
+    setSelectedSize('Medium');
   };
 
   const previewPrice = Number(price) > 0 ? Number(price) : 25000;
@@ -279,6 +288,54 @@ export function SellView({ onSubmitPendingAd, onBrowseMarketplace }: SellViewPro
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* Clothing / Size Toggle */}
+          <div className="p-3.5 rounded-2xl bg-[#EFE0CE]/45 border border-[#4A0E17]/12 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <span className="block text-xs font-semibold text-[#4A0E17]">
+                  Clothing / Size
+                </span>
+                <span className="block text-[11px] text-[#6F4E52]">
+                  Enable if this item comes in clothing sizes
+                </span>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={hasClothingSizes}
+                onClick={() => setHasClothingSizes((prev) => !prev)}
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                  hasClothingSizes ? 'bg-[#4A0E17]' : 'bg-[#4A0E17]/25'
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-[#FAF3EB] transition-transform ${
+                    hasClothingSizes ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {hasClothingSizes && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                {(['Small', 'Medium', 'Large', 'Extra Large'] as const).map((size) => (
+                  <button
+                    key={size}
+                    type="button"
+                    onClick={() => setSelectedSize(size)}
+                    className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                      selectedSize === size
+                        ? 'bg-[#4A0E17] text-[#FAF3EB] border-[#4A0E17]'
+                        : 'bg-white/80 text-[#2D090E] border-[#4A0E17]/12 hover:bg-[#EFE0CE]'
+                    }`}
+                  >
+                    {size}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Seller Student Details */}
